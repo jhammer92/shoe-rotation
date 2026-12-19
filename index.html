@@ -106,6 +106,7 @@ nav.tabs button[aria-current=page]{color:var(--acc)}
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const DAY = 86400000;
+const APP_VERSION = '2026-12-19 d';
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
 const SURFACE_REQ = {tarmac: 'Tarmac', trail: 'Trail', mixed: 'Mixed'};   // what a run can be
@@ -375,6 +376,7 @@ function viewSettings() {
     <b>Rest</b> (0–1): days since last use, full after 4 days.</p></div>
 
     <h2>Danger zone</h2><div class="card"><button class="btn danger" data-act="reset">Delete all shoes and runs</button></div>
+    <p class="small" style="margin:10px 4px">App version ${APP_VERSION}.</p>
     <p class="small" style="margin:10px 4px">Tip: in Safari tap Share → “Add to Home Screen”. The app then opens full-screen and iOS keeps its data.</p>`;
 }
 
@@ -640,7 +642,9 @@ function analyzeExport(files) {
   guess(unnamed.filter(s => s.runs && s.trail / s.runs >= 0.75), catalog.filter(c => /trail/i.test(c.sport)));
   guess(unnamed.filter(s => !s.runs && s.walks), catalog.filter(c => /wander|hike|walk|spazier/i.test(c.sport)));
   const names = [...new Set(catalog.map(c => c.name))].sort((a, b) => a.localeCompare(b, undefined, {sensitivity: 'base'}));
-  return {shoes: list, acts, skippedDates, idMode, catalog: names};
+  const catKeys = new Set(names.map(nameKey));
+  const leftovers = idMode ? state.shoes.filter(x => !x.stravaId && catKeys.has(nameKey(x.name)) && !state.runs.some(r => r.shoeId === x.id)).map(x => x.id) : [];
+  return {shoes: list, acts, skippedDates, idMode, catalog: names, leftovers};
 }
 function importSheet() {
   const d = pendingImport;
@@ -651,6 +655,8 @@ function importSheet() {
     <select id="impPeriod" name="period"><option value="90">the last 3 months</option><option value="365" selected>the last 12 months</option><option value="730">the last 2 years</option><option value="0">all time</option></select>
     <p class="small">Older runs aren't imported but still count towards each shoe's kilometres.</p>
     ${d.shoes.some(s => s.needsName) ? `<div class="card notice"><b>Your export lists shoes only by number.</b>
+      ${d.leftovers.length ? `<label class="check" style="border:0"><input type="checkbox" name="cleanup" checked>Remove the ${d.leftovers.length} shoes without runs that an earlier import added from shoes.csv</label>
+      <p class="small" style="margin:0 0 6px">Otherwise they'd appear next to the named shoes. A shoe you pick below is kept and gets the runs.</p>` : ''}
       <p class="small" style="margin:6px 0 0">Strava's export doesn't say which number belongs to which shoe. For each one, pick the shoe from your list. If you're unsure, tap “Look it up on Strava” – it opens that shoe's page on strava.com (you need to be logged in there). Runs, kilometres and the last date below also help. You can rename shoes later, too.</p></div>` : ''}`;
   h += d.shoes.map((s, i) => `<div class="card">
     <label class="check" style="border:0;padding-top:0"><input type="checkbox" name="imp" value="${i}" checked><b>${esc(s.needsName ? 'Strava shoe #' + s.stravaId : s.name)}</b></label>
@@ -678,10 +684,29 @@ function applyImport(fd) {
     if (seen.has(nameKey(n))) { toast(`“${n}” is chosen for two different shoes – please pick another name for one of them.`, true); return; }
     seen.set(nameKey(n), i); pick[i] = n;
   }
+  const keep = new Set();
   d.shoes.forEach((s, i) => {
     if (!chosen.has(i)) return;
+    // The picked name may already be a shoe in the app (e.g. added from shoes.csv by an earlier import): merge into it.
+    const target = pick[i] && state.shoes.find(x => !x.stravaId && x.id !== s.existing && nameKey(x.name) === nameKey(pick[i]));
+    if (target) {
+      const legacy = s.existing ? shoeById(s.existing) : null;
+      if (legacy) {   // numbered shoe from the earlier import: move its runs and settings over, then drop it
+        for (const r of state.runs) if (r.shoeId === legacy.id) r.shoeId = target.id;
+        Object.assign(target, {nonRunning: legacy.nonRunning, surfaces: legacy.surfaces, purposes: legacy.purposes,
+          inRotation: legacy.inRotation, retired: legacy.retired, startKm: legacy.startKm});
+        state.shoes = state.shoes.filter(x => x.id !== legacy.id);
+      } else {
+        const surf = fd.get('surf_' + i) || s.surf;
+        Object.assign(target, {nonRunning: surf === 'nonRunning', surfaces: surf === 'both' ? ['tarmac', 'trail'] : surf === 'nonRunning' ? [] : [surf],
+          retired: fd.has('ret_' + i)});
+      }
+      target.stravaId = s.stravaId;
+      idByKey[s.k] = target.id; keep.add(target.id);
+      return;
+    }
     if (s.existing) {
-      idByKey[s.k] = s.existing;
+      idByKey[s.k] = s.existing; keep.add(s.existing);
       const ex = shoeById(s.existing);
       if (ex && pick[i]) { ex.name = pick[i]; ex.stravaId = s.stravaId; }
       return;
@@ -701,10 +726,16 @@ function applyImport(fd) {
     state.runs.push(normalizeRun({id: a.id, date: a.date, shoeId: idByKey[a.k], surface: a.surface, type: a.type, km: a.km}));
     have.add(a.id); newRuns++;
   }
+  let removed = 0;
+  if (fd.has('cleanup')) {
+    const drop = new Set(d.leftovers.filter(id => !keep.has(id) && !state.runs.some(r => r.shoeId === id)));
+    removed = drop.size;
+    state.shoes = state.shoes.filter(x => !drop.has(x.id));
+  }
   state.shoes.sort((a, b) => a.name.localeCompare(b.name));
   pendingImport = null;
   save(); closeSheet(); tab = 'shoes'; render();
-  toast(`Imported ${newShoes} shoe${newShoes === 1 ? '' : 's'} and ${newRuns} run${newRuns === 1 ? '' : 's'} – now set what each shoe is good for`);
+  toast(`Imported ${newShoes} shoe${newShoes === 1 ? '' : 's'} and ${newRuns} run${newRuns === 1 ? '' : 's'}${removed ? `, removed ${removed} leftover shoes` : ''} – now set what each shoe is good for`);
 }
 const stravaPicker = (id, label, cls) => `<label class="btn ${cls}" for="${id}" style="cursor:pointer">${label}</label>
   <input type="file" id="${id}" accept=".zip,.csv,application/zip,text/csv" multiple data-change="stravaImport" style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none">`;
