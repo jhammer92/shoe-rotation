@@ -59,6 +59,7 @@ h2{font-size:13px;font-weight:600;color:var(--mute);margin:22px 4px 8px}
 .btn.ghost{background:var(--line);color:var(--ink)}
 .btn.danger{background:transparent;color:#d33}
 .btn.full{width:100%}
+code{background:var(--line);padding:1px 5px;border-radius:5px;font-size:12px;overflow-wrap:anywhere}
 label.f{display:block;font-size:13px;font-weight:600;color:var(--mute);margin:12px 0 4px}
 input[type=text],input[type=date],input[type=number],textarea,select{width:100%;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);min-height:44px}
 textarea{min-height:90px;font-family:ui-monospace,Menlo,monospace;font-size:13px}
@@ -264,7 +265,8 @@ const seg = (key, options, current, act = 'set') => `<div class="seg" role="grou
 function viewSuggest() {
   if (!state.shoes.length) return `<div class="card empty"><b>Welcome!</b><br>Start by adding your shoes.<br><br>
     <button class="btn" data-act="addShoe">+ Add shoe</button><br><br>
-    <span class="small">Already have a backup? Restore it in Settings.</span></div>`;
+    ${stravaPicker('stravaWelcome', 'Import shoes &amp; runs from a Strava export', 'ghost')}<br><br>
+    <span class="small">How to get the export: see Settings → Import from Strava.<br>Already have a backup? Restore it in Settings.</span></div>`;
   const st = state.settings, recs = recommend(st.surface, st.runType);
   const unset = state.shoes.filter(s => !s.retired && !s.nonRunning && !s.surfaces.length);
   let h = `<h2>What are you planning?</h2>${seg('surface', SURFACE_REQ, st.surface)}${seg('runType', RUNS, st.runType)}`;
@@ -351,6 +353,14 @@ function viewSettings() {
     <textarea id="importBox" placeholder='{"shoeRotationBackup":2, …}'></textarea>
     <button class="btn ghost full" data-act="importText" style="margin-top:8px">Restore from pasted text</button>
     <p class="small">Restoring replaces all shoes and runs in the app.</p></div>
+
+    <h2>Import from Strava</h2><div class="card">
+    <ol class="small" style="margin-top:0;padding-left:18px">
+      <li>On strava.com (in Safari, not the Strava app): Settings → My Account → “Download or Delete Your Account” → <b>Request your archive</b>.</li>
+      <li>Strava emails you a download link (can take a few hours). Download the ZIP on your iPhone.</li>
+      <li>Tap below and pick the ZIP – or, if it was unzipped, <code>activities.csv</code> and <code>shoes.csv</code> together.</li></ol>
+    ${stravaPicker('stravaSettings', 'Choose Strava export', 'full')}
+    <p class="small">You review every shoe before anything is saved. Runs already imported are skipped, so you can import a newer export later.</p></div>
 
     <h2>Recommendation</h2><div class="card">
     ${slider('balanceWeight', 'Rotation strictness', 0, 1.5, 0.05, v => (+v).toFixed(2))}
@@ -456,6 +466,202 @@ function restore(text) {
 }
 function markBackedUp() { state.lastBackup = Date.now(); save(); }
 
+// ================= Strava export import =================
+// Strava → Settings → My Account → "Download or Delete Your Account" → Request archive. The ZIP holds
+// activities.csv (one row per activity, the shoe by name in "Activity Gear") and shoes.csv (Shoe Name, Brand, Model).
+let pendingImport = null;
+const ZIP_LIB = 'https://cdn.jsdelivr.net/npm/@zip.js/zip.js@2.7.69/dist/zip-no-worker-inflate.min.js';
+function loadZipLib() {
+  if (window.zip) return Promise.resolve(window.zip);
+  return new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = ZIP_LIB;
+    s.onload = () => window.zip ? res(window.zip) : rej(new Error('Unzip helper failed to load.'));
+    s.onerror = () => rej(new Error('Could not load the unzip helper – check your internet connection, or unzip the export in the Files app and pick activities.csv and shoes.csv instead.'));
+    document.head.appendChild(s);
+  });
+}
+async function readExportFiles(files) {
+  const out = {};
+  for (const f of files) {
+    const n = f.name.toLowerCase();
+    if (n.endsWith('.zip')) {
+      const zip = await loadZipLib();
+      zip.configure({useWebWorkers: false});
+      const reader = new zip.ZipReader(new zip.BlobReader(f));
+      try {
+        const entries = await reader.getEntries();
+        for (const want of ['activities.csv', 'shoes.csv', 'bikes.csv']) {
+          const e = entries.find(x => !x.directory && x.filename.split('/').pop().toLowerCase() === want);
+          if (e) out[want] = await e.getData(new zip.TextWriter());
+        }
+      } finally { await reader.close(); }
+    } else if (n.endsWith('.csv')) {
+      const key = n.includes('activit') ? 'activities.csv' : n.includes('shoe') ? 'shoes.csv' : n.includes('bike') ? 'bikes.csv' : null;
+      if (key) out[key] = await f.text();
+    }
+  }
+  return out;
+}
+function parseCSV(text) {
+  const rows = []; let row = [], f = '', q = false;
+  text = text.replace(/^\uFEFF/, '');
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true;
+    else if (c === ',') { row.push(f); f = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; }
+    else f += c;
+  }
+  if (f !== '' || row.length) { row.push(f); rows.push(row); }
+  return rows.filter(r => r.length > 1 || r[0] !== '');
+}
+// Numbers like "10.52", "10,52" (German) or "1,234.5"
+function num(v) {
+  v = String(v ?? '').trim();
+  if (!v) return NaN;
+  if (/^\d+,\d+$/.test(v) || /^\d{1,3}(\.\d{3})+,\d+$/.test(v)) v = v.replace(/\./g, '').replace(',', '.');
+  else v = v.replace(/,/g, '');
+  return parseFloat(v);
+}
+const MONTHS = {jan: 1, feb: 2, mar: 3, 'mär': 3, mrz: 3, apr: 4, may: 5, mai: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, okt: 10, nov: 11, dec: 12, dez: 12};
+const mkDay = (y, m, d) => (y > 1990 && m >= 1 && m <= 12 && d >= 1 && d <= 31) ? y + '-' + pad(m) + '-' + pad(d) : null;
+// Strava writes dates in the account's language, e.g. "Jan 5, 2024, 7:12:34 AM", "5. Jan. 2024, 07:12:34", "05.01.2024 07:12"
+function parseStravaDate(s) {
+  s = String(s || '').trim();
+  let m;
+  if ((m = s.match(/(\d{4})-(\d{1,2})-(\d{1,2})/))) return mkDay(+m[1], +m[2], +m[3]);
+  if ((m = s.match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/))) return mkDay(+m[3], +m[2], +m[1]);
+  if ((m = s.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/))) return mkDay(+m[3], +m[1], +m[2]);
+  const year = s.match(/\b(\d{4})\b/), mon = s.toLowerCase().match(/([a-zäöü]{3,})/);
+  if (year && mon) {
+    const day = s.replace(year[0], '').match(/\b(\d{1,2})\b/);
+    const mo = MONTHS[mon[1].slice(0, 3)];
+    if (mo && day) return mkDay(+year[1], mo, +day[1]);
+  }
+  return null;
+}
+const nameKey = s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+function analyzeExport(files) {
+  if (!files['activities.csv']) throw new Error('No activities.csv found. Pick the Strava export ZIP – or activities.csv and shoes.csv from the unzipped folder.');
+  const rows = parseCSV(files['activities.csv']);
+  if (rows.length < 2) throw new Error('activities.csv is empty.');
+  const head = rows[0].map(h => h.trim().toLowerCase());
+  const col = re => head.findIndex(h => re.test(h));
+  const iId = col(/^(activity id|aktivitäts-?id)$/), iDate = col(/^(activity date|aktivitätsdatum|datum der aktivität|datum)$/);
+  const iType = col(/^(activity type|aktivitätsart|art der aktivität|aktivitätstyp|sportart)$/), iGear = col(/^(activity gear|ausrüstung.*|gear)$/);
+  const iDist = head.map((h, i) => /^(distance|distanz|strecke|entfernung)$/.test(h) ? i : -1).filter(i => i >= 0);
+  if (iDate < 0 || iType < 0 || iGear < 0)
+    throw new Error('Unexpected activities.csv format – please send this to whoever maintains the app. Columns: ' + rows[0].slice(0, 30).join(', '));
+
+  const shoes = new Map(), alias = new Map();
+  const addShoe = (name, aliases = [], retiredFlag = null) => {
+    const k = nameKey(name);
+    if (!k) return;
+    if (!shoes.has(k)) shoes.set(k, {name: name.trim(), retiredFlag, runs: 0, trail: 0, walks: 0, last: null, km: 0});
+    alias.set(k, k);
+    for (const a of aliases) if (nameKey(a) && !alias.has(nameKey(a))) alias.set(nameKey(a), k);
+  };
+  if (files['shoes.csv']) {
+    const sr = parseCSV(files['shoes.csv']), sh = (sr[0] || []).map(h => h.trim().toLowerCase());
+    const c = re => sh.findIndex(h => re.test(h));
+    const iN = c(/name/), iB = c(/brand|marke/), iM = c(/model|modell/), iR = c(/retired|ausgemustert|ruhestand/);
+    for (const r of sr.slice(1)) {
+      const bm = [iB >= 0 ? r[iB] : '', iM >= 0 ? r[iM] : ''].filter(Boolean).join(' ').trim();
+      const name = (iN >= 0 && (r[iN] || '').trim()) || bm;
+      if (name) addShoe(name, bm ? [bm] : [], iR >= 0 ? /^(true|yes|ja|1)$/i.test(String(r[iR]).trim()) : null);
+    }
+  }
+  const bikes = new Set();
+  if (files['bikes.csv']) {
+    const br = parseCSV(files['bikes.csv']), iN = (br[0] || []).findIndex(h => /name/i.test(h));
+    for (const r of br.slice(1)) if (iN >= 0 && r[iN]) bikes.add(nameKey(r[iN]));
+  }
+  const acts = [];
+  let skippedDates = 0;
+  for (const r of rows.slice(1)) {
+    const gear = (r[iGear] || '').trim();
+    if (!gear) continue;
+    const t = (r[iType] || '').toLowerCase();
+    const isWalk = /walk|hike|wander|spazier/.test(t), isRun = !isWalk && /run|lauf/.test(t);
+    if (!isRun && !isWalk) continue;
+    let k = alias.get(nameKey(gear));
+    if (!k) {
+      if (bikes.has(nameKey(gear))) continue;
+      // e.g. activities say "Speedgoat" while shoes.csv only has brand + model "Hoka Speedgoat": match if unique
+      const g = nameKey(gear), hits = [...alias.keys()].filter(a => a.includes(g) || g.includes(a));
+      const targets = [...new Set(hits.map(a => alias.get(a)))];
+      if (g.length >= 4 && targets.length === 1) { k = targets[0]; alias.set(g, k); }
+      else { addShoe(gear); k = g; }
+    }
+    const date = parseStravaDate(r[iDate]);
+    if (!date) { skippedDates++; continue; }
+    let km = NaN;
+    if (iDist.length > 1) { const m = num(r[iDist[iDist.length - 1]]); if (!isNaN(m)) km = m / 1000; }  // 2nd "Distance" column is metres
+    if (isNaN(km) && iDist.length) km = num(r[iDist[0]]);
+    const s = shoes.get(k), trail = /trail/.test(t);
+    if (isRun) { s.runs++; if (trail) s.trail++; if (!isNaN(km)) s.km += km; } else s.walks++;
+    if (!s.last || date > s.last) s.last = date;
+    if (isRun) acts.push({id: 'strava-' + (iId >= 0 && r[iId] ? r[iId].trim() : date + '-' + acts.length), date, k,
+      surface: trail ? 'trail' : 'tarmac', type: km >= 18 ? 'longRun' : 'easy', km: isNaN(km) ? null : Math.round(km * 10) / 10});
+  }
+  const list = [...shoes.entries()].map(([k, s]) => {
+    const existing = state.shoes.find(x => nameKey(x.name) === k);
+    const frac = s.runs ? s.trail / s.runs : 0;
+    const surf = (!s.runs && s.walks) ? 'nonRunning' : frac >= 0.75 ? 'trail' : frac > 0.25 ? 'both' : 'tarmac';
+    const stale = !s.last || ageDays(s.last) > 180;
+    return {k, ...s, existing: existing ? existing.id : null, surf, retired: s.retiredFlag ?? stale};
+  }).sort((a, b) => (a.retired - b.retired) || String(b.last || '').localeCompare(String(a.last || '')));
+  return {shoes: list, acts, skippedDates};
+}
+function importSheet() {
+  const d = pendingImport;
+  const surfOpts = [['tarmac', 'Tarmac'], ['trail', 'Trail'], ['both', 'Tarmac & trail'], ['nonRunning', 'Non-running shoe']];
+  let h = `<form id="importForm"><div class="row"><h3>Import from Strava</h3><button type="button" class="btn ghost" data-act="close">Cancel</button></div>
+    <p class="small">Found <b>${d.shoes.length} shoes</b> and <b>${d.acts.length} runs</b> with a shoe. The surface is guessed from how often you ran trail with each shoe, and shoes unused for 6 months are pre-marked as retired – please check. You can change everything later.${d.skippedDates ? ` ${d.skippedDates} activities had an unreadable date and were skipped.` : ''}</p>
+    <label class="f" for="impPeriod">Import runs from</label>
+    <select id="impPeriod" name="period"><option value="90">the last 3 months</option><option value="365" selected>the last 12 months</option><option value="730">the last 2 years</option><option value="0">all time</option></select>
+    <p class="small">Older runs aren't imported but still count towards each shoe's kilometres.</p>`;
+  h += d.shoes.map((s, i) => `<div class="card">
+    <label class="check" style="border:0;padding-top:0"><input type="checkbox" name="imp" value="${i}" checked><b>${esc(s.name)}</b></label>
+    <p class="small" style="margin:0 0 8px">${s.runs} run${s.runs === 1 ? '' : 's'}${s.trail ? ` (${s.trail} trail)` : ''}${s.walks ? `, ${s.walks} walks/hikes` : ''}${s.km ? ' · ' + Math.round(s.km) + ' km' : ''} · last used ${s.last ? esc(fmtDay(s.last)) + ' (' + daysAgo(s.last) + ')' : 'never'}</p>
+    ${s.existing ? `<p class="small" style="margin:0"><b>Already in the app</b> – its settings stay, only its runs are added.</p>` :
+      `<select name="surf_${i}" aria-label="Surface of ${esc(s.name)}">${surfOpts.map(([v, l]) => `<option value="${v}" ${v === s.surf ? 'selected' : ''}>${l}</option>`).join('')}</select>
+       <label class="check" style="border:0;padding-bottom:0"><input type="checkbox" name="ret_${i}" ${s.retired ? 'checked' : ''}>Retired</label>`}</div>`).join('');
+  h += `<button type="submit" class="btn full">Import</button></form>`;
+  openSheet(h);
+}
+function applyImport(fd) {
+  const d = pendingImport, period = +fd.get('period'), chosen = new Set(fd.getAll('imp').map(Number));
+  const idByKey = {}, created = {};
+  let newShoes = 0, newRuns = 0;
+  d.shoes.forEach((s, i) => {
+    if (!chosen.has(i)) return;
+    if (s.existing) { idByKey[s.k] = s.existing; return; }
+    const surf = fd.get('surf_' + i) || s.surf;
+    const shoe = normalizeShoe({id: uid(), name: s.name, nonRunning: surf === 'nonRunning',
+      surfaces: surf === 'both' ? ['tarmac', 'trail'] : surf === 'nonRunning' ? [] : [surf], purposes: [], inRotation: true, retired: fd.has('ret_' + i)});
+    state.shoes.push(shoe); idByKey[s.k] = shoe.id; created[s.k] = shoe; newShoes++;
+  });
+  const have = new Set(state.runs.map(r => r.id));
+  for (const a of d.acts) {
+    if (!idByKey[a.k] || have.has(a.id)) continue;
+    if (period && ageDays(a.date) > period) {            // too old: only add its km to a newly created shoe
+      if (created[a.k] && a.km) created[a.k].startKm = Math.round((created[a.k].startKm + a.km) * 10) / 10;
+      continue;
+    }
+    state.runs.push(normalizeRun({id: a.id, date: a.date, shoeId: idByKey[a.k], surface: a.surface, type: a.type, km: a.km}));
+    have.add(a.id); newRuns++;
+  }
+  state.shoes.sort((a, b) => a.name.localeCompare(b.name));
+  pendingImport = null;
+  save(); closeSheet(); tab = 'shoes'; render();
+  toast(`Imported ${newShoes} shoe${newShoes === 1 ? '' : 's'} and ${newRuns} run${newRuns === 1 ? '' : 's'} – now set what each shoe is good for`);
+}
+const stravaPicker = (id, label, cls) => `<label class="btn ${cls}" for="${id}" style="cursor:pointer">${label}</label>
+  <input type="file" id="${id}" accept=".zip,.csv,application/zip,text/csv" multiple data-change="stravaImport" style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none">`;
+
 // ================= events =================
 document.addEventListener('click', async e => {
   const tabBtn = e.target.closest('[data-tab]');
@@ -526,6 +732,8 @@ document.addEventListener('submit', e => {
     if (i >= 0) state.shoes[i] = shoe; else state.shoes.push(shoe);
     state.shoes.sort((a, b) => a.name.localeCompare(b.name));
     save(); closeSheet(); render(); toast(i >= 0 ? 'Saved' : 'Shoe added');
+  } else if (f.id === 'importForm') {
+    applyImport(fd);
   } else if (f.id === 'runForm') {
     const run = normalizeRun({id: f.dataset.id, date: fd.get('date'), shoeId: fd.get('shoeId'),
       surface: fd.get('surface'), type: fd.get('type'), km: fd.get('km')});
@@ -537,8 +745,20 @@ document.addEventListener('submit', e => {
   }
 });
 
-document.addEventListener('change', e => {
+document.addEventListener('change', async e => {
   const el = e.target;
+  if (el.dataset.change === 'stravaImport') {
+    const files = [...el.files];
+    el.value = '';
+    if (!files.length) return;
+    toast('Reading Strava export…');
+    try {
+      pendingImport = analyzeExport(await readExportFiles(files));
+      if (!pendingImport.shoes.length) throw new Error('No shoes found in the export.');
+      importSheet();
+    } catch (err) { toast(err.message || 'Could not read the export.', true); }
+    return;
+  }
   if (el.name === 'nonRunning' && el.closest('#shoeForm')) { $('#runningFields').hidden = el.checked; return; }
   const kind = el.dataset.change;
   if (kind === 'setting') { state.settings[el.dataset.key] = +el.value; save(); render(); }

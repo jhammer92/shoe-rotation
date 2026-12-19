@@ -2,7 +2,7 @@
 
 A small web app for the iPhone (works in any browser) that suggests which running shoe to wear next and keeps your shoes in an even rotation, by **number of runs, not kilometres**.
 
-No account, no server, no Strava: everything is stored on the phone.
+No account, no server, no Strava connection: everything is stored on the phone. Shoes and past runs can optionally be imported from a Strava data export.
 
 **App:** https://jhammer92.github.io/shoe-rotation/
 Open it in Safari → Share → **Add to Home Screen**. It then opens full-screen like an app, and iOS keeps its data.
@@ -18,6 +18,17 @@ Open it in Safari → Share → **Add to Home Screen**. It then opens full-scree
 2. **Suggest tab:** choose the surface (**Tarmac / Trail / Mixed**) and the run type (**Easy / Long / Tempo / Race**). The app shows the shoe to wear and alternatives, with reasons.
 3. **After the run**, tap **“Log this run with …”** (or **+ Log run** at the top) to record the shoe, date, surface, type and optionally the distance. Runs can be edited or deleted in the **Runs** tab.
 4. **Settings → Save backup file** now and then (e.g. to iCloud Drive). A backup can be restored from a file or pasted text.
+
+## Importing from Strava (optional, e.g. on first setup)
+
+Strava's API now needs a paid subscription, but your **data export** is free:
+
+1. On strava.com in Safari (not the Strava app): Settings → My Account → **Download or Delete Your Account** → **Request your archive**.
+2. Strava emails a download link (can take a few hours). Download the ZIP on the iPhone.
+3. In the app: **Settings → Import from Strava → Choose Strava export** (or **Import … from a Strava export** on the first screen) and pick the ZIP. If iOS unzipped it, pick `activities.csv` and `shoes.csv` together.
+4. Review the shoes found. For each one you see its runs, how many were trail runs and when it was last used. The surface is guessed from the share of trail runs (≥ 75 % → trail, 25–75 % → tarmac & trail). Shoes only used for walks or hikes become non-running shoes. Shoes unused for 6 months are pre-marked as retired. Choose how far back runs are imported; older runs still count towards each shoe's kilometres.
+
+Runs ≥ 18 km are imported as long runs, all others as easy runs (you can edit them). Importing a newer export later skips runs that are already in the app, and shoes already in the app keep their settings. The export itself is read on the phone and never uploaded.
 
 ## How the suggestion works
 
