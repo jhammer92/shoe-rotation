@@ -28,6 +28,8 @@ Strava's API now needs a paid subscription, but your **data export** is free:
 3. In the app: **Settings → Import from Strava → Choose Strava export** (or **Import … from a Strava export** on the first screen) and pick the ZIP. If iOS unzipped it, pick `activities.csv` and `shoes.csv` together.
 4. Review the shoes found. For each one you see its runs, how many were trail runs and when it was last used. The surface is guessed from the share of trail runs (≥ 75 % → trail, 25–75 % → tarmac & trail). Shoes only used for walks or hikes become non-running shoes. Shoes unused for 6 months are pre-marked as retired. Choose how far back runs are imported; older runs still count towards each shoe's kilometres.
 
+**Shoes shown as numbers:** some exports (e.g. German ones) only give Strava's internal shoe number for each activity, and `shoes.csv` has no numbers, so there is no automatic link between the two. The review then asks “Which shoe is this?” for each number: pick it from your `shoes.csv` list or type a name. “Look it up on Strava” opens that shoe's page on strava.com. A number used only for trail runs or only for hikes is pre-filled when exactly one shoe has that default sport type in Strava. The app remembers the numbers, so later imports recognise your shoes automatically.
+
 Runs ≥ 18 km are imported as long runs, all others as easy runs (you can edit them). Importing a newer export later skips runs that are already in the app, and shoes already in the app keep their settings. The export itself is read on the phone and never uploaded.
 
 ## How the suggestion works

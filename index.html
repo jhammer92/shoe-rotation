@@ -159,7 +159,8 @@ function normalizeShoe(s) {
   return {id: String(s.id || uid()), name: String(s.name || 'Shoe'), nonRunning,
     surfaces: surfaces.filter(x => x === 'tarmac' || x === 'trail'),
     purposes: (s.purposes || []).filter(p => p in PURPOSES),
-    inRotation: s.inRotation !== false, retired: !!s.retired, startKm: +s.startKm || 0};
+    inRotation: s.inRotation !== false, retired: !!s.retired, startKm: +s.startKm || 0,
+    stravaId: s.stravaId ? String(s.stravaId) : null};
 }
 function normalizeRun(r) {
   return {id: String(r.id || uid()), date: /^\d{4}-\d\d-\d\d$/.test(r.date) ? r.date : today(), shoeId: r.shoeId ? String(r.shoeId) : null,
@@ -410,6 +411,7 @@ function shoeSheet(id) {
       <div class="kv"><span>Runs logged in total</span><span>${x.total}</span></div>
       <div class="kv"><span>Kilometres (incl. starting km)</span><span>${Math.round(x.km)}</span></div>
       <div class="kv"><span>Last used</span><span>${daysAgo(x.last)}</span></div></div>
+      ${s.stravaId ? `<p class="small">Strava shoe #${esc(s.stravaId)} · <a href="https://www.strava.com/shoes/${esc(s.stravaId)}" target="_blank" rel="noopener">open on Strava ↗</a></p>` : ''}
       <button type="button" class="btn danger full" data-act="deleteShoe" data-id="${esc(s.id)}">Delete shoe</button>
       <p class="small" style="text-align:center;margin:0">To keep its history, mark it as retired instead.</p>`;
   openSheet(h + `</form>`);
@@ -555,6 +557,12 @@ function analyzeExport(files) {
   if (iDate < 0 || iType < 0 || iGear < 0)
     throw new Error('Unexpected activities.csv format – please send this to whoever maintains the app. Columns: ' + rows[0].slice(0, 30).join(', '));
 
+  // German (and some other) exports reference shoes by Strava's internal number ("33394332.0") instead of by name,
+  // and shoes.csv has no numbers – so in that case the user picks the name for each number.
+  const cleanGear = g => { g = String(g || '').trim(); return /^\d+\.0+$/.test(g) ? g.replace(/\.0+$/, '') : g; };
+  const isId = g => /^\d{4,}$/.test(g);
+  const idMode = rows.slice(1).some(r => isId(cleanGear(r[iGear])));
+  const catalog = [];
   const shoes = new Map(), alias = new Map();
   const addShoe = (name, aliases = [], retiredFlag = null) => {
     const k = nameKey(name);
@@ -566,11 +574,15 @@ function analyzeExport(files) {
   if (files['shoes.csv']) {
     const sr = parseCSV(files['shoes.csv']), sh = (sr[0] || []).map(h => h.trim().toLowerCase());
     const c = re => sh.findIndex(h => re.test(h));
-    const iN = c(/name/), iB = c(/brand|marke/), iM = c(/model|modell/), iR = c(/retired|ausgemustert|ruhestand/);
+    const iN = c(/name/), iB = c(/brand|marke/), iM = c(/model|modell/), iR = c(/retired|ausgemustert|ruhestand/), iS = c(/sport/);
     for (const r of sr.slice(1)) {
-      const bm = [iB >= 0 ? r[iB] : '', iM >= 0 ? r[iM] : ''].filter(Boolean).join(' ').trim();
+      const brand = iB >= 0 ? String(r[iB] || '').trim() : '', model = iM >= 0 ? String(r[iM] || '').trim() : '';
+      const bm = brand && nameKey(model).startsWith(nameKey(brand)) ? model : [brand, model].filter(Boolean).join(' ');
       const name = (iN >= 0 && (r[iN] || '').trim()) || bm;
-      if (name) addShoe(name, bm ? [bm] : [], iR >= 0 ? /^(true|yes|ja|1)$/i.test(String(r[iR]).trim()) : null);
+      if (!name) continue;
+      const retiredFlag = iR >= 0 ? /^(true|yes|ja|1)$/i.test(String(r[iR]).trim()) : null;
+      catalog.push({name, sport: iS >= 0 ? String(r[iS] || '') : ''});
+      if (!idMode) addShoe(name, bm ? [bm] : [], retiredFlag);
     }
   }
   const bikes = new Set();
@@ -581,12 +593,17 @@ function analyzeExport(files) {
   const acts = [];
   let skippedDates = 0;
   for (const r of rows.slice(1)) {
-    const gear = (r[iGear] || '').trim();
+    const gear = cleanGear(r[iGear]);
     if (!gear) continue;
     const t = (r[iType] || '').toLowerCase();
     const isWalk = /walk|hike|wander|spazier/.test(t), isRun = !isWalk && /run|lauf/.test(t);
     if (!isRun && !isWalk) continue;
     let k = alias.get(nameKey(gear));
+    if (!k && idMode && isId(gear)) {
+      k = 'id:' + gear;
+      shoes.set(k, {name: 'Strava shoe #' + gear, stravaId: gear, retiredFlag: null, runs: 0, trail: 0, walks: 0, last: null, km: 0});
+      alias.set(nameKey(gear), k);
+    }
     if (!k) {
       if (bikes.has(nameKey(gear))) continue;
       // e.g. activities say "Speedgoat" while shoes.csv only has brand + model "Hoka Speedgoat": match if unique
@@ -607,13 +624,23 @@ function analyzeExport(files) {
       surface: trail ? 'trail' : 'tarmac', type: km >= 18 ? 'longRun' : 'easy', km: isNaN(km) ? null : Math.round(km * 10) / 10});
   }
   const list = [...shoes.entries()].map(([k, s]) => {
-    const existing = state.shoes.find(x => nameKey(x.name) === k);
+    const existing = state.shoes.find(x => s.stravaId
+      ? (x.stravaId === s.stravaId || nameKey(x.name) === s.stravaId || nameKey(x.name) === s.stravaId + '.0')
+      : nameKey(x.name) === k);
+    // a shoe imported earlier under its bare number still needs a real name
+    const needsName = !!s.stravaId && (!existing || /^\d+(\.0+)?$/.test(existing.name.trim()));
     const frac = s.runs ? s.trail / s.runs : 0;
     const surf = (!s.runs && s.walks) ? 'nonRunning' : frac >= 0.75 ? 'trail' : frac > 0.25 ? 'both' : 'tarmac';
     const stale = !s.last || ageDays(s.last) > 180;
-    return {k, ...s, existing: existing ? existing.id : null, surf, retired: s.retiredFlag ?? stale};
+    return {k, ...s, name: existing && !needsName ? existing.name : s.name, existing: existing ? existing.id : null, needsName, guess: '', surf, retired: s.retiredFlag ?? stale};
   }).sort((a, b) => (a.retired - b.retired) || String(b.last || '').localeCompare(String(a.last || '')));
-  return {shoes: list, acts, skippedDates};
+  // Pre-fill obvious cases from shoes.csv's default sport types (e.g. the only "Traillauf" shoe for the only trail-only number)
+  const unnamed = list.filter(s => s.needsName);
+  const guess = (ids, cats) => { if (ids.length === 1 && cats.length === 1) ids[0].guess = cats[0].name; };
+  guess(unnamed.filter(s => s.runs && s.trail / s.runs >= 0.75), catalog.filter(c => /trail/i.test(c.sport)));
+  guess(unnamed.filter(s => !s.runs && s.walks), catalog.filter(c => /wander|hike|walk|spazier/i.test(c.sport)));
+  const names = [...new Set(catalog.map(c => c.name))].sort((a, b) => a.localeCompare(b, undefined, {sensitivity: 'base'}));
+  return {shoes: list, acts, skippedDates, idMode, catalog: names};
 }
 function importSheet() {
   const d = pendingImport;
@@ -622,10 +649,16 @@ function importSheet() {
     <p class="small">Found <b>${d.shoes.length} shoes</b> and <b>${d.acts.length} runs</b> with a shoe. The surface is guessed from how often you ran trail with each shoe, and shoes unused for 6 months are pre-marked as retired – please check. You can change everything later.${d.skippedDates ? ` ${d.skippedDates} activities had an unreadable date and were skipped.` : ''}</p>
     <label class="f" for="impPeriod">Import runs from</label>
     <select id="impPeriod" name="period"><option value="90">the last 3 months</option><option value="365" selected>the last 12 months</option><option value="730">the last 2 years</option><option value="0">all time</option></select>
-    <p class="small">Older runs aren't imported but still count towards each shoe's kilometres.</p>`;
+    <p class="small">Older runs aren't imported but still count towards each shoe's kilometres.</p>
+    ${d.shoes.some(s => s.needsName) ? `<div class="card notice"><b>Your export lists shoes only by number.</b>
+      <p class="small" style="margin:6px 0 0">Strava's export doesn't say which number belongs to which shoe. For each one, pick the shoe from your list. If you're unsure, tap “Look it up on Strava” – it opens that shoe's page on strava.com (you need to be logged in there). Runs, kilometres and the last date below also help. You can rename shoes later, too.</p></div>` : ''}`;
   h += d.shoes.map((s, i) => `<div class="card">
-    <label class="check" style="border:0;padding-top:0"><input type="checkbox" name="imp" value="${i}" checked><b>${esc(s.name)}</b></label>
+    <label class="check" style="border:0;padding-top:0"><input type="checkbox" name="imp" value="${i}" checked><b>${esc(s.needsName ? 'Strava shoe #' + s.stravaId : s.name)}</b></label>
     <p class="small" style="margin:0 0 8px">${s.runs} run${s.runs === 1 ? '' : 's'}${s.trail ? ` (${s.trail} trail)` : ''}${s.walks ? `, ${s.walks} walks/hikes` : ''}${s.km ? ' · ' + Math.round(s.km) + ' km' : ''} · last used ${s.last ? esc(fmtDay(s.last)) + ' (' + daysAgo(s.last) + ')' : 'never'}</p>
+    ${s.needsName ? `<label class="f" for="nm_${i}" style="margin-top:0">Which shoe is this?</label>
+      <select id="nm_${i}" name="name_${i}"><option value="">– choose –</option>${d.catalog.map(n => `<option value="${esc(n)}" ${n === s.guess ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
+      <input type="text" name="custom_${i}" placeholder="…or type a name" autocomplete="off" style="margin-top:6px">
+      <p class="small" style="margin:6px 0 8px">${s.guess ? 'Pre-selected from your Strava default sport type – please check. · ' : ''}<a href="https://www.strava.com/shoes/${esc(s.stravaId)}" target="_blank" rel="noopener">Look it up on Strava ↗</a></p>` : ''}
     ${s.existing ? `<p class="small" style="margin:0"><b>Already in the app</b> – its settings stay, only its runs are added.</p>` :
       `<select name="surf_${i}" aria-label="Surface of ${esc(s.name)}">${surfOpts.map(([v, l]) => `<option value="${v}" ${v === s.surf ? 'selected' : ''}>${l}</option>`).join('')}</select>
        <label class="check" style="border:0;padding-bottom:0"><input type="checkbox" name="ret_${i}" ${s.retired ? 'checked' : ''}>Retired</label>`}</div>`).join('');
@@ -636,11 +669,25 @@ function applyImport(fd) {
   const d = pendingImport, period = +fd.get('period'), chosen = new Set(fd.getAll('imp').map(Number));
   const idByKey = {}, created = {};
   let newShoes = 0, newRuns = 0;
+  // names picked for numbered shoes
+  const pick = {}, seen = new Map();
+  for (const i of chosen) {
+    const s = d.shoes[i];
+    if (!s.needsName) continue;
+    const n = String(fd.get('custom_' + i) || '').trim() || String(fd.get('name_' + i) || '').trim() || ('Strava shoe #' + s.stravaId);
+    if (seen.has(nameKey(n))) { toast(`“${n}” is chosen for two different shoes – please pick another name for one of them.`, true); return; }
+    seen.set(nameKey(n), i); pick[i] = n;
+  }
   d.shoes.forEach((s, i) => {
     if (!chosen.has(i)) return;
-    if (s.existing) { idByKey[s.k] = s.existing; return; }
+    if (s.existing) {
+      idByKey[s.k] = s.existing;
+      const ex = shoeById(s.existing);
+      if (ex && pick[i]) { ex.name = pick[i]; ex.stravaId = s.stravaId; }
+      return;
+    }
     const surf = fd.get('surf_' + i) || s.surf;
-    const shoe = normalizeShoe({id: uid(), name: s.name, nonRunning: surf === 'nonRunning',
+    const shoe = normalizeShoe({id: uid(), name: pick[i] || s.name, stravaId: s.stravaId || null, nonRunning: surf === 'nonRunning',
       surfaces: surf === 'both' ? ['tarmac', 'trail'] : surf === 'nonRunning' ? [] : [surf], purposes: [], inRotation: true, retired: fd.has('ret_' + i)});
     state.shoes.push(shoe); idByKey[s.k] = shoe.id; created[s.k] = shoe; newShoes++;
   });
@@ -726,7 +773,7 @@ document.addEventListener('submit', e => {
     if (!name) { toast('Give the shoe a name.', true); return; }
     const shoe = normalizeShoe({id: f.dataset.id, name, nonRunning: fd.has('nonRunning'),
       surfaces: fd.getAll('surfaces'), purposes: fd.getAll('purposes'), inRotation: fd.has('inRotation'),
-      retired: fd.has('retired'), startKm: fd.get('startKm')});
+      retired: fd.has('retired'), startKm: fd.get('startKm'), stravaId: shoeById(f.dataset.id)?.stravaId});
     if (!shoe.nonRunning && !shoe.surfaces.length) { toast('Choose tarmac, trail or both – or mark it as non-running.', true); return; }
     const i = state.shoes.findIndex(s => s.id === shoe.id);
     if (i >= 0) state.shoes[i] = shoe; else state.shoes.push(shoe);
