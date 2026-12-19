@@ -1,42 +1,49 @@
-# Shoe Rotation – web app
+# Shoe Rotation
 
-One page (`index.html`) plus a manifest and icons. No server and no build step. It talks directly to Strava from your phone's browser.
+A small web app for the iPhone (works in any browser) that suggests which running shoe to wear next and keeps your shoes in an even rotation, by **number of runs, not kilometres**.
 
-## 1. Put it online with GitHub Pages (free, ~5 min)
+No account, no server, no Strava: everything is stored on the phone.
 
-1. Sign in at <https://github.com> (or create a free account).
-2. Top right **+** → **New repository** → name: `shoe-rotation`, **Public** → **Create repository**.
-3. On the new repository page click **uploading an existing file**, drag in all four files
-   (`index.html`, `manifest.webmanifest`, `icon-180.png`, `icon-512.png`) → **Commit changes**.
-4. Repository **Settings** → **Pages** → *Source*: **Deploy from a branch**, Branch: **main**, folder **/(root)** → **Save**.
-5. After about a minute the app is live at
-   `https://<your-github-username>.github.io/shoe-rotation/`
+**App:** https://jhammer92.github.io/shoe-rotation/
+Open it in Safari → Share → **Add to Home Screen**. It then opens full-screen like an app, and iOS keeps its data.
 
-The repository only contains the app's code. Your Strava Client Secret and data are never uploaded: they stay in your phone's browser.
+## Using it
 
-## 2. Create the Strava API application
+1. **Shoes tab → + Add shoe.** For each shoe set:
+   * **Surface:** Tarmac, Trail, or both (for shoes you use on both), or mark it as a **non-running shoe** (never suggested)
+   * **Good for:** All purpose, Long run, Tempo / Intervals, Race (one or more; none = all purpose)
+   * **Include in rotation balance:** turn off for shoes you want to keep fresh (e.g. race shoes)
+   * **Retired:** keeps the history, never suggested
+   * optionally the kilometres the shoe already had before you started logging
+2. **Suggest tab:** choose the surface (**Tarmac / Trail / Mixed**) and the run type (**Easy / Long / Tempo / Race**). The app shows the shoe to wear and alternatives, with reasons.
+3. **After the run**, tap **“Log this run with …”** (or **+ Log run** at the top) to record the shoe, date, surface, type and optionally the distance. Runs can be edited or deleted in the **Runs** tab.
+4. **Settings → Save backup file** now and then (e.g. to iCloud Drive). A backup can be restored from a file or pasted text.
 
-<https://www.strava.com/settings/api>
+## How the suggestion works
 
-* **Website:** `https://<your-github-username>.github.io/shoe-rotation/`
-* **Authorization Callback Domain:** `<your-github-username>.github.io`
-* Note the **Client ID** and **Client Secret**.
+**Suitability** (0–1) = purpose fit × surface fit.
 
-(If you already created one for the Xcode version, just edit these two fields.)
+| planned ↓ / shoe purpose → | All purpose | Long run | Tempo | Race |
+|---|---|---|---|---|
+| Easy  | 1.0 | 0.8 | 0.3 | 0 |
+| Long  | 0.7 | 1.0 | 0.3 | 0.15 |
+| Tempo | 0.5 | 0.2 | 1.0 | 0.6 |
+| Race  | 0.3 | 0.1 | 0.6 | 1.0 |
 
-## 3. Install on the iPhone
+| planned surface ↓ / shoe → | Tarmac | Trail | Tarmac & trail |
+|---|---|---|---|
+| Tarmac | 1.0 | 0.35 | 0.9 |
+| Trail  | 0.25 | 1.0 | 0.9 |
+| Mixed  | 0.4 | 0.9 | 1.0 |
 
-1. Open the app's address in **Safari**.
-2. **Share** button → **Add to Home Screen** → Add. Chrome on iOS can do the same via its share menu, but Safari is the more reliable choice.
-3. Open **Shoe Rotation** from the home screen → **Settings** tab → enter Client ID + Secret → **Save & connect with Strava** → log in and keep **all permission boxes ticked**.
-4. If the login ends in a Safari window showing **“Almost done”** instead of returning to the app, tap **Copy**, switch back to the home-screen app, paste the text into **“Paste login code”** and tap **Use pasted code**. This is only needed once; afterwards the app stays connected.
-5. **Shoes** tab: give every shoe a profile (Tarmac / Trail / Non-running, plus purposes).
+Shoes are grouped by fit: **ideal** (≥ 0.85), **good** (≥ 0.5) or **poor**. The best group always wins. Within a group:
 
-Updates: replace `index.html` in the repository. The app picks up the new version the next time it loads.
+`score = suitability + strictness · balance + restBonus · rest`
 
-## Notes
+* **balance:** every logged run counts 0.5^(age / half-life) (default half-life 14 days), so this measures how many runs a shoe had recently, independent of distance. balance = (average of the rotation shoes suitable for that terrain − this shoe) / average, limited to [−1.5, 1]. Shoes excluded from the rotation get 0.
+* **rest:** days since the shoe was last used, divided by 4 and capped at 1.
 
-* **Retired shoes:** on every sync the app asks Strava about each shoe it knows (`GET /gear/{id}`), including shoes only seen on older activities. Retired or deleted shoes move to “Retired on Strava”, are never suggested and don't count for balance. After a sync you see which ones were newly retired or un-retired.
-* **Backups:** shoe profiles live in the browser. iOS keeps data for home-screen apps, but use *Settings → Copy backup* once in a while and keep the text in Notes.
-* **Recommendation:** shoes whose purpose and surface fit the run well (suitability ≥ 0.5) always rank first. Among them,
-  `score = suitability + strictness·balance + restBonus·rest`, where balance compares exponentially weighted **run counts** (half-life 14 days), not kilometres. Details and sliders are in Settings.
+Strictness (0.6), rest bonus (0.25), half-life and the “recent” window can be changed in Settings. The tables are `FIT` and `SURF_FIT` in `index.html`.
+
+## Files
+`index.html` (the whole app), `manifest.webmanifest`, `icon-180.png`, `icon-512.png`.

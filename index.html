@@ -13,7 +13,7 @@
 <link rel="icon" href="icon-180.png">
 <title>Shoe Rotation</title>
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f4f2ef,#121110);--card:light-dark(#fff,#1e1c1a);--ink:light-dark(#1b1a19,#f1eeea);--mute:light-dark(#6d6862,#a29c95);--line:light-dark(#e3dfda,#34302c);--acc:#fc4c02;--accSoft:light-dark(#ffe6da,#3d2114);--warn:light-dark(#b45309,#f59e0b)}
+:root{color-scheme:light dark;--bg:light-dark(#f4f2ef,#121110);--card:light-dark(#fff,#1e1c1a);--ink:light-dark(#1b1a19,#f1eeea);--mute:light-dark(#6d6862,#a29c95);--line:light-dark(#e3dfda,#34302c);--acc:#fc4c02;--accSoft:light-dark(#ffe6da,#3d2114);--trail:light-dark(#2f7d32,#6cc070);--trailSoft:light-dark(#e2f2e3,#1d3320);--warn:light-dark(#b45309,#f59e0b)}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;overflow-x:clip;padding-bottom:calc(72px + env(safe-area-inset-bottom))}
@@ -23,7 +23,6 @@ header{position:sticky;top:0;z-index:5;background:var(--acc);color:#fff;padding:
 header h1{margin:0;font-size:22px;line-height:1.1;flex:1}
 header small{display:block;font-size:12px;font-weight:500;opacity:.85}
 header button{background:#fff;color:var(--acc);border:0;border-radius:999px;padding:8px 16px;font-weight:700;min-height:40px}
-header button:disabled{opacity:.6}
 main{max-width:640px;margin:0 auto;padding:12px 14px 24px}
 h2{font-size:13px;font-weight:600;color:var(--mute);margin:22px 4px 8px}
 .card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:10px;border:1px solid var(--line)}
@@ -32,42 +31,44 @@ h2{font-size:13px;font-weight:600;color:var(--mute);margin:22px 4px 8px}
 .seg button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 3px #0003;color:var(--acc)}
 .chips{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
 .chip{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--accSoft);color:var(--acc)}
+.chip.trail{background:var(--trailSoft);color:var(--trail)}
 .chip.grey{background:var(--line);color:var(--mute)}
 .pick{border:2px solid var(--acc)}
 .pick .name{font-size:26px;font-weight:800;line-height:1.1;margin:2px 0}
 .label{font-size:12px;font-weight:700;color:var(--acc)}
-.reasons{margin:8px 0 0;padding:0;list-style:none;color:var(--mute);font-size:15px}
+.reasons{margin:8px 0 12px;padding:0;list-style:none;color:var(--mute);font-size:15px}
 .reasons li{padding:2px 0 2px 22px;position:relative}
 .reasons li::before{content:"✓";position:absolute;left:4px;color:var(--acc);font-weight:700}
 .row{display:flex;align-items:center;gap:10px}
-.row .grow{flex:1}
+.grow{flex:1}
 .score{font-variant-numeric:tabular-nums;color:var(--mute);font-size:13px}
 .small{font-size:13px;color:var(--mute)}
-.list .item{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);background:var(--card);width:100%;text-align:left;border-left:0;border-right:0;border-top:0}
 .list{border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+.list .item{display:flex;align-items:center;gap:10px;padding:12px 14px;border:0;border-bottom:1px solid var(--line);background:var(--card);width:100%;text-align:left}
 .list .item:last-child{border-bottom:0}
 .item b{display:block}
 .bar{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 2em;gap:8px;align-items:center;padding:4px 0;font-size:14px}
 .bar span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bar i{display:block;height:14px;border-radius:4px;background:var(--acc)}
+.bar i.trail{background:var(--trail)}
+.bar i.both{background:linear-gradient(90deg,var(--acc),var(--trail))}
 .bar i.off{opacity:.3}
 .bar em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums;color:var(--mute)}
 .warn{color:var(--warn);font-weight:600}
-.btn{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:11px;padding:11px 16px;font-weight:700;min-height:44px;background:var(--acc);color:#fff}
+.btn{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:11px;padding:11px 16px;font-weight:700;min-height:44px;background:var(--acc);color:#fff;text-decoration:none}
 .btn.ghost{background:var(--line);color:var(--ink)}
-.btn.danger{background:transparent;color:#d33;padding-left:0}
+.btn.danger{background:transparent;color:#d33}
 .btn.full{width:100%}
-label.f{display:block;font-size:13px;font-weight:600;color:var(--mute);margin:10px 0 4px}
-input[type=text],input[type=password],textarea,select{width:100%;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+label.f{display:block;font-size:13px;font-weight:600;color:var(--mute);margin:12px 0 4px}
+input[type=text],input[type=date],input[type=number],textarea,select{width:100%;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);min-height:44px}
 textarea{min-height:90px;font-family:ui-monospace,Menlo,monospace;font-size:13px}
 input[type=range]{width:100%;accent-color:var(--acc)}
 .check{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-weight:500}
 .check:last-child{border-bottom:0}
-.check input{width:22px;height:22px;accent-color:var(--acc)}
+.check input{width:22px;height:22px;accent-color:var(--acc);flex:none}
 .kv{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}
 .kv:last-child{border-bottom:0}
 .kv span:last-child{font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
-.act select{width:auto;max-width:46%;font-size:14px;padding:6px 8px}
 .empty{text-align:center;color:var(--mute);padding:30px 10px}
 .notice{background:var(--accSoft);border-color:transparent}
 nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:5;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
@@ -81,14 +82,12 @@ nav.tabs button[aria-current=page]{color:var(--acc)}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:20;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;max-width:90vw;display:none}
 #toast.err{background:#c62828;color:#fff}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-code{overflow-wrap:anywhere;background:var(--line);padding:1px 5px;border-radius:5px;font-size:13px}
-ol{padding-left:20px}ol li{margin:4px 0}
 </style>
 </head>
 <body>
 <header>
-  <h1>Shoe Rotation<small id="sub">Not connected</small></h1>
-  <button id="syncBtn" data-act="sync">Sync</button>
+  <h1>Shoe Rotation<small id="sub"></small></h1>
+  <button data-act="logRun">+ Log run</button>
 </header>
 <main id="view"><p class="empty">Loading…</p></main>
 <nav class="tabs">
@@ -102,20 +101,18 @@ ol{padding-left:20px}ol li{margin:4px 0}
 
 <script>
 {
-// ---------- basics ----------
+// ================= basics =================
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const DAY = 86400000;
-const API = 'https://www.strava.com/api/v3';
-const SCOPES = 'read,profile:read_all,activity:read_all,activity:write';
-const RUN_TYPES = new Set(['Run', 'TrailRun', 'VirtualRun']);
-const FOOT_TYPES = new Set([...RUN_TYPES, 'Walk', 'Hike']);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
-const SURFACES = {tarmac: 'Tarmac', trail: 'Trail', nonRunning: 'Non-running shoe'};
+const SURFACE_REQ = {tarmac: 'Tarmac', trail: 'Trail', mixed: 'Mixed'};   // what a run can be
 const PURPOSES = {allPurpose: 'All purpose', longRun: 'Long run', tempo: 'Tempo / Intervals', race: 'Race'};
 const PURPOSE_SHORT = {allPurpose: 'All', longRun: 'Long', tempo: 'Tempo', race: 'Race'};
 const RUNS = {easy: 'Easy', longRun: 'Long', tempo: 'Tempo', race: 'Race'};
 const RUN_TEXT = {easy: 'easy runs', longRun: 'long runs', tempo: 'tempo / intervals', race: 'racing'};
+const KIND_LABEL = {tarmac: 'Tarmac', trail: 'Trail', both: 'Tarmac & trail'};
 
 // How well a shoe made for <purpose> serves a planned <run>. 0 = never suggest.
 const FIT = {
@@ -124,529 +121,432 @@ const FIT = {
   tempo:   {tempo: 1.0, race: 0.6, allPurpose: 0.5, longRun: 0.2},
   race:    {race: 1.0, tempo: 0.6, allPurpose: 0.3, longRun: 0.1},
 };
-const surfaceFit = (shoe, req) =>
-  shoe === req ? 1 : (shoe === 'trail' && req === 'tarmac') ? 0.35 : (shoe === 'tarmac' && req === 'trail') ? 0.25 : 0;
+// How well a shoe of a surface kind suits a run on a surface. Mixed runs prefer trail and tarmac&trail shoes.
+const SURF_FIT = {
+  tarmac: {tarmac: 1.0, both: 0.9, trail: 0.35},
+  trail:  {trail: 1.0, both: 0.9, tarmac: 0.25},
+  mixed:  {both: 1.0, trail: 0.9, tarmac: 0.4},
+};
 
-const DEFAULT_SETTINGS = {syncWindowDays: 120, halfLifeDays: 14, displayWindowDays: 30,
-  balanceWeight: 0.6, restWeight: 0.25, surface: 'tarmac', runType: 'easy'};
+const DEFAULT_SETTINGS = {halfLifeDays: 14, displayWindowDays: 30, balanceWeight: 0.6, restWeight: 0.25,
+  surface: 'tarmac', runType: 'easy'};
 
-function load(key, fallback) { try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch { return fallback; } }
-function store(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch {} }
+function load(key) { try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : null; } catch { return null; } }
+function store(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); return true; } catch { return false; } }
 
-let state = load('sr.state', null) || {shoes: [], activities: [], lastSync: null};
-state.settings = {...DEFAULT_SETTINGS, ...(state.settings || {})};
-let auth = load('sr.auth', null) || {};
-const save = () => store('sr.state', state);
-const saveAuth = () => store('sr.auth', auth);
+// ---- dates (local calendar days, never UTC) ----
+const pad = n => String(n).padStart(2, '0');
+const isoDay = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const today = () => isoDay(new Date());
+const parseDay = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const ageDays = s => Math.round((parseDay(today()) - parseDay(s)) / DAY);
+function daysAgo(s) {
+  if (!s) return 'never';
+  const d = ageDays(s);
+  return d <= 0 ? 'today' : d === 1 ? 'yesterday' : d + ' days ago';
+}
+const fmtDay = s => parseDay(s).toLocaleDateString(undefined, {weekday: 'short', day: 'numeric', month: 'short'});
 
-let tab = 'suggest', syncing = false, notice = null, pendingCode = null, lastError = null;
+// ================= state & migration =================
+function normalizeShoe(s) {
+  // Older versions stored a single `surface` ('tarmac' | 'trail' | 'nonRunning').
+  let surfaces = Array.isArray(s.surfaces) ? s.surfaces : [];
+  let nonRunning = !!s.nonRunning;
+  if (!Array.isArray(s.surfaces) && s.surface) {
+    if (s.surface === 'nonRunning') nonRunning = true; else surfaces = [s.surface];
+  }
+  return {id: String(s.id || uid()), name: String(s.name || 'Shoe'), nonRunning,
+    surfaces: surfaces.filter(x => x === 'tarmac' || x === 'trail'),
+    purposes: (s.purposes || []).filter(p => p in PURPOSES),
+    inRotation: s.inRotation !== false, retired: !!s.retired, startKm: +s.startKm || 0};
+}
+function normalizeRun(r) {
+  return {id: String(r.id || uid()), date: /^\d{4}-\d\d-\d\d$/.test(r.date) ? r.date : today(), shoeId: r.shoeId ? String(r.shoeId) : null,
+    surface: r.surface in SURFACE_REQ ? r.surface : 'tarmac', type: r.type in RUNS ? r.type : 'easy',
+    km: r.km === null || r.km === undefined || r.km === '' || isNaN(+r.km) ? null : +r.km};
+}
+function initialState() {
+  const saved = load('sr.state') || {};
+  const st = {
+    shoes: (saved.shoes || []).map(normalizeShoe),
+    runs: (saved.runs || []).map(normalizeRun),
+    settings: {...DEFAULT_SETTINGS, ...(saved.settings || {})},
+    lastBackup: saved.lastBackup || null,
+  };
+  if (!(st.settings.surface in SURFACE_REQ)) st.settings.surface = 'tarmac';
+  if (!(st.settings.runType in RUNS)) st.settings.runType = 'easy';
+  // Remove everything left over from the Strava version (incl. the stored client secret).
+  try { localStorage.removeItem('sr.auth'); } catch {}
+  return st;
+}
+let state = initialState();
+const save = () => { if (!store('sr.state', state)) toast('Could not save – storage is full or blocked.', true); };
+save();
 try { if (navigator.storage?.persist) navigator.storage.persist(); } catch {}
 
-// ---------- formatting ----------
-const km = (m, d = 1) => (m / 1000).toFixed(d) + ' km';
-function pace(a) {
-  if (!a.distance || a.distance < 100 || !a.time) return '–';
-  const s = Math.round(a.time / (a.distance / 1000));
-  return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + ' /km';
-}
-function daysAgo(t) {
-  if (!t) return 'never';
-  const a = new Date(t), b = new Date();
-  a.setHours(0, 0, 0, 0); b.setHours(0, 0, 0, 0);
-  const d = Math.round((b - a) / DAY);
-  return d < 1 ? 'today' : d === 1 ? 'yesterday' : d + ' days ago';
-}
-const fmtDate = iso => new Date(iso).toLocaleDateString(undefined, {weekday: 'short', day: 'numeric', month: 'short'});
+let tab = 'suggest';
+
 let toastTimer;
 function toast(msg, err = false) {
   const t = $('#toast');
   t.textContent = msg; t.className = err ? 'err' : ''; t.style.display = 'block';
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.style.display = 'none', err ? 10000 : 2500);
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.style.display = 'none', err ? 6000 : 2200);
 }
 
-// ---------- recommender ----------
-const isRunningShoe = s => s.surface === 'tarmac' || s.surface === 'trail';
-const effPurposes = s => (s.purposes && s.purposes.length) ? s.purposes : ['allPurpose'];
-const activeShoes = () => state.shoes.filter(s => !s.retired);
+// ================= recommender =================
 const shoeById = id => state.shoes.find(s => s.id === id);
+const kindOf = s => s.surfaces.includes('tarmac') && s.surfaces.includes('trail') ? 'both' : (s.surfaces[0] || null);
+const canRun = s => !s.retired && !s.nonRunning && s.surfaces.length > 0;
+const effPurposes = s => s.purposes.length ? s.purposes : ['allPurpose'];
+const surfFit = (s, req) => SURF_FIT[req][kindOf(s)] ?? 0;
 
-function usage(now = Date.now()) {
-  const st = state.settings, hl = Math.max(1, st.halfLifeDays), win = now - st.displayWindowDays * DAY;
+function usage() {
+  const st = state.settings, hl = Math.max(1, st.halfLifeDays);
   const u = {};
-  for (const s of state.shoes) u[s.id] = {w: 0, n: 0, dist: 0, last: null};
-  for (const a of state.activities) {
-    const x = u[a.gearId];
-    if (!x || !RUN_TYPES.has(a.sport)) continue;
-    const t = Date.parse(a.date);
-    x.w += 0.5 ** (Math.max(0, now - t) / DAY / hl);   // each run counts 0.5^(age/half-life) – runs, not km
-    if (t >= win) { x.n++; x.dist += a.distance; }
-    if (!x.last || t > x.last) x.last = t;
+  for (const s of state.shoes) u[s.id] = {w: 0, n: 0, total: 0, km: s.startKm || 0, last: null};
+  for (const r of state.runs) {
+    const x = u[r.shoeId];
+    if (!x) continue;
+    const age = Math.max(0, ageDays(r.date));
+    x.w += 0.5 ** (age / hl);            // each run counts 0.5^(age/half-life): number of runs, not km
+    x.total++;
+    if (age < st.displayWindowDays) x.n++;
+    if (r.km) x.km += r.km;
+    if (!x.last || r.date > x.last) x.last = r.date;
   }
   return u;
 }
-function suitability(s, surface, run) {
-  if (!s.surface) return 0;
-  return Math.max(...effPurposes(s).map(p => FIT[run][p] ?? 0)) * surfaceFit(s.surface, surface);
-}
-function recommend(surface, run, now = Date.now()) {
-  const st = state.settings, u = usage(now);
-  const active = activeShoes().filter(isRunningShoe);
-  const pool = active.filter(s => s.inRotation && s.surface === surface).map(s => u[s.id].w);
+const tier = suit => suit >= 0.85 ? 2 : suit >= 0.5 ? 1 : 0;
+function recommend(surface, run) {
+  const st = state.settings, u = usage();
+  const runners = state.shoes.filter(canRun);
+  // "Even use" reference: rotation shoes that can reasonably run this surface.
+  const pool = runners.filter(s => s.inRotation && surfFit(s, surface) >= 0.5).map(s => u[s.id].w);
   const mean = pool.length ? pool.reduce((a, b) => a + b, 0) / pool.length : 0;
   const norm = Math.max(mean, 0.5);
-  return active.map(s => {
-    const suit = suitability(s, surface, run);
+  return runners.map(s => {
+    const suit = Math.max(...effPurposes(s).map(p => FIT[run][p])) * surfFit(s, surface);
     if (suit <= 0.05) return null;
     const x = u[s.id];
     const bal = s.inRotation ? Math.min(1, Math.max(-1.5, (mean - x.w) / norm)) : 0;
-    const rest = x.last ? Math.min((now - x.last) / DAY, 4) / 4 : 1;
+    const rest = x.last ? Math.min(ageDays(x.last), 4) / 4 : 1;
     return {shoe: s, suit, bal, rest, u: x, score: suit + st.balanceWeight * bal + st.restWeight * rest};
   }).filter(Boolean)
-    // Shoes that fit the run well (suitability ≥ 0.5) always rank first; balance/rest decide among them.
-    .sort((a, b) => ((b.suit >= 0.5) - (a.suit >= 0.5)) || (b.score - a.score));
+    // Fit tiers first (ideal ≥ 0.85, good ≥ 0.5, poor), then balance and rest decide within a tier.
+    .sort((a, b) => (tier(b.suit) - tier(a.suit)) || (b.score - a.score));
 }
 function reasons(r, surface, run) {
-  const s = r.shoe, out = [];
-  if (s.surface !== surface) out.push(`${SURFACES[s.surface]} shoe – not made for ${SURFACES[surface].toLowerCase()}`);
+  const s = r.shoe, out = [], k = kindOf(s), sf = surfFit(s, surface);
+  if (sf < 0.5) out.push(`${KIND_LABEL[k]} shoe – not made for ${surface === 'mixed' ? 'mixed terrain' : surface}`);
+  else if (surface === 'mixed') out.push(`${KIND_LABEL[k]} shoe – ${sf >= 0.99 ? 'ideal' : 'good'} for mixed terrain`);
+  else if (k === 'both') out.push(`Tarmac & trail shoe`);
   const ps = effPurposes(s);
   if (ps.some(p => FIT[run][p] >= 0.99)) out.push(`Made for ${RUN_TEXT[run]}`);
   else {
     const best = ps.reduce((a, b) => (FIT[run][b] > FIT[run][a] ? b : a));
-    out.push(`${PURPOSES[best]} shoe – ${r.suit >= 0.5 ? 'fine' : 'not ideal'} for ${RUN_TEXT[run]}`);
+    out.push(`${PURPOSES[best]} shoe – ${FIT[run][best] >= 0.5 ? 'fine' : 'not ideal'} for ${RUN_TEXT[run]}`);
   }
   out.push(`${r.u.n} run${r.u.n === 1 ? '' : 's'} in the last ${state.settings.displayWindowDays} days, last used ${daysAgo(r.u.last)}`);
   if (!s.inRotation) out.push('Not in rotation – ignored for even use');
-  else if (r.bal > 0.25) out.push(`Used less than your other ${SURFACES[surface].toLowerCase()} shoes`);
-  else if (r.bal < -0.25) out.push(`Used more than your other ${SURFACES[surface].toLowerCase()} shoes`);
+  else if (r.bal > 0.25) out.push('Used less than your other shoes for this terrain');
+  else if (r.bal < -0.25) out.push('Used more than your other shoes for this terrain');
   return out;
 }
 
-// ---------- Strava ----------
-const redirectURI = () => location.origin + location.pathname;
-function authorizeURL() {
-  const p = new URLSearchParams({client_id: auth.clientId, redirect_uri: redirectURI(), response_type: 'code',
-    approval_prompt: 'auto', scope: SCOPES});
-  return 'https://www.strava.com/oauth/authorize?' + p;
-}
-async function tokenRequest(params) {
-  const body = new URLSearchParams({client_id: auth.clientId || '', client_secret: auth.clientSecret || '', ...params});
-  let r;
-  try { r = await fetch(API + '/oauth/token', {method: 'POST', body}); }
-  catch { throw new Error('Could not reach Strava. Check your connection.'); }
-  if (!r.ok) throw new Error(`Strava login failed (HTTP ${r.status}). Check Client ID / Secret, then connect again.`);
-  return r.json();
-}
-async function exchangeCode(code, scope) {
-  if (scope && !(scope.includes('activity:read_all') && scope.includes('profile:read_all')))
-    throw new Error('Please keep all permission boxes ticked when connecting.');
-  const t = await tokenRequest({code, grant_type: 'authorization_code'});
-  Object.assign(auth, {accessToken: t.access_token, refreshToken: t.refresh_token, expiresAt: t.expires_at,
-    scope: scope || SCOPES, athlete: [t.athlete?.firstname, t.athlete?.lastname].filter(Boolean).join(' ')});
-  saveAuth();
-}
-async function accessToken() {
-  if (!auth.refreshToken) throw new Error('Not connected to Strava – see Settings.');
-  if (!auth.expiresAt || auth.expiresAt * 1000 < Date.now() + 300000) {
-    const t = await tokenRequest({grant_type: 'refresh_token', refresh_token: auth.refreshToken});
-    Object.assign(auth, {accessToken: t.access_token, refreshToken: t.refresh_token, expiresAt: t.expires_at});
-    saveAuth();
-  }
-  return auth.accessToken;
-}
-async function api(path, {method = 'GET', body, allow404 = false} = {}) {
-  const tk = await accessToken();
-  const headers = {Authorization: 'Bearer ' + tk};
-  if (body) headers['Content-Type'] = 'application/json';
-  let r;
-  try { r = await fetch(API + path, {method, headers, body}); }
-  catch { throw new Error('Could not reach Strava. Check your connection.'); }
-  if (r.status === 429) throw new Error('Strava rate limit reached – try again in 15 minutes.');
-  if (r.status === 401) throw new Error('Strava access expired or revoked – connect again in Settings.');
-  if (r.status === 404 && allow404) return null;
-  if (!r.ok) {
-    // Show Strava's own explanation, e.g. {"message":"Authorization Error","errors":[{"resource":"AccessToken","field":"activity:read_permission","code":"missing"}]}
-    let detail = '';
-    try {
-      const txt = await r.text();
-      try {
-        const j = JSON.parse(txt);
-        detail = [j.message, ...(j.errors || []).map(e => [e.resource, e.field, e.code].filter(Boolean).join(' '))].filter(Boolean).join(' – ');
-      } catch { detail = txt.slice(0, 200); }
-    } catch {}
-    if (r.status === 403 && /Application.*Status.*Inactive/i.test(detail))
-      throw new Error('Strava has set your API app to “Inactive” (HTTP 403). Since June 2026 Strava only lets the API work for developers with an active Strava subscription – check the status at strava.com/settings/api.');
-    throw new Error(`Strava refused ${method} ${path.split('?')[0]} (HTTP ${r.status})${detail ? ': ' + detail : ''}`);
-  }
-  return r.json();
-}
-
-async function sync() {
-  if (syncing || !auth.refreshToken) return;
-  syncing = true; render();
-  try {
-    const athlete = await api('/athlete');
-    const after = Math.floor((Date.now() - state.settings.syncWindowDays * DAY) / 1000);
-    let raw = [];
-    for (let page = 1; page <= 10; page++) {
-      const b = await api(`/athlete/activities?after=${after}&per_page=100&page=${page}`);
-      raw = raw.concat(b);
-      if (b.length < 100) break;
-    }
-    const activities = raw.map(a => ({id: a.id, name: a.name, sport: a.sport_type || a.type, date: a.start_date,
-        distance: a.distance || 0, time: a.moving_time || 0, elev: a.total_elevation_gain || 0, gearId: a.gear_id || null}))
-      .filter(a => FOOT_TYPES.has(a.sport))
-      .sort((a, b) => b.date.localeCompare(a.date));
-
-    // All shoe ids we know of: Strava's list, our stored shoes, shoes used in activities (shoe ids start with "g").
-    const summaries = new Map((athlete.shoes || []).map(g => [g.id, g]));
-    const ids = new Set([...summaries.keys(), ...state.shoes.map(s => s.id),
-      ...activities.map(a => a.gearId).filter(id => id && id.startsWith('g'))]);
-    const old = new Map(state.shoes.map(s => [s.id, s]));
-    const merged = [], newlyRetired = [], back = [];
-
-    for (const id of ids) {
-      // GET /gear/{id} is the authoritative source for the "retired" flag.
-      let detail = null, deleted = false;
-      try { detail = await api('/gear/' + encodeURIComponent(id), {allow404: true}); deleted = detail === null; }
-      catch (e) { if (/rate limit/.test(e.message)) throw e; }
-      const sum = summaries.get(id), prev = old.get(id);
-      if (!detail && !sum && !prev) continue;
-      const flag = detail?.retired ?? sum?.retired;
-      let retired;
-      if (deleted) retired = true;                    // deleted on Strava
-      else if (typeof flag === 'boolean') retired = flag;
-      else if (sum) retired = false;                  // in the active shoe list
-      else retired = prev ? !!prev.retired : true;    // only seen in old activities → retired
-      const g = detail || sum || {};
-      const name = g.nickname || g.name || [g.brand_name, g.model_name].filter(Boolean).join(' ') || prev?.name || id;
-      const shoe = prev ? {...prev} : {id, surface: null, purposes: [], inRotation: true};
-      Object.assign(shoe, {name, distance: g.distance ?? prev?.distance ?? 0, primary: !!g.primary, retired});
-      if (prev && !!prev.retired !== retired) (retired ? newlyRetired : back).push(name);
-      merged.push(shoe);
-    }
-    merged.sort((a, b) => (a.retired - b.retired) || a.name.localeCompare(b.name));
-    state.shoes = merged;
-    state.activities = activities;
-    state.lastSync = Date.now();
-    save();
-    const n = [];
-    if (newlyRetired.length) n.push('Retired on Strava: ' + newlyRetired.join(', '));
-    if (back.length) n.push('Back in use on Strava: ' + back.join(', '));
-    notice = n.length ? n.join(' · ') : notice;
-    toast('Synced ' + activities.length + ' activities');
-    lastError = null;
-  } catch (e) {
-    lastError = new Date().toLocaleTimeString() + ' – ' + e.message;
-    toast(e.message, true);
-  } finally {
-    syncing = false; render();
-  }
-}
-
-async function setGear(actId, gearId) {
-  try {
-    await api('/activities/' + actId, {method: 'PUT', body: JSON.stringify({gear_id: gearId || 'none'})});
-    const a = state.activities.find(x => x.id === actId);
-    if (a) a.gearId = gearId || null;
-    save(); toast('Saved to Strava');
-  } catch (e) { toast(e.message, true); }
-  render();
-}
-
-async function handleRedirect() {
-  const p = new URLSearchParams(location.search);
-  if (!p.has('code') && !p.has('error')) return;
-  history.replaceState(null, '', location.pathname);
-  if (p.get('error')) { toast('Strava login cancelled.', true); return; }
-  const code = p.get('code'), scope = p.get('scope') || '';
-  if (!auth.clientId || !auth.clientSecret) {
-    // We are in a different browser context than the app (e.g. Safari vs. home-screen app).
-    pendingCode = 'code=' + code + '&scope=' + scope;
-    tab = 'settings';
-    return;
-  }
-  try { await exchangeCode(code, scope); toast('Connected to Strava'); await sync(); }
-  catch (e) { toast(e.message, true); }
-}
-
-// ---------- views ----------
-const chipItems = s => Object.keys(PURPOSES).filter(p => effPurposes(s).includes(p))
-  .map(p => `<span class="chip">${PURPOSE_SHORT[p]}</span>`).join('');
-const chips = s => `<div class="chips">${chipItems(s)}</div>`;
-const seg = (key, options, current) => `<div class="seg" role="group">${Object.entries(options).map(([k, v]) =>
-  `<button data-act="set" data-key="${key}" data-val="${k}" aria-pressed="${k === current}">${esc(v)}</button>`).join('')}</div>`;
-const notConnected = () => `<div class="card empty">Not connected to Strava yet.<br><br>
-  <button class="btn" data-tab="settings">Open Settings</button></div>`;
+// ================= views =================
+const surfaceChips = s => s.nonRunning ? '<span class="chip grey">Non-running</span>' :
+  s.surfaces.map(x => `<span class="chip ${x === 'trail' ? 'trail' : ''}">${x === 'trail' ? 'Trail' : 'Tarmac'}</span>`).join('');
+const purposeChips = s => s.nonRunning || !s.surfaces.length ? '' : Object.keys(PURPOSES).filter(p => effPurposes(s).includes(p))
+  .map(p => `<span class="chip grey">${PURPOSE_SHORT[p]}</span>`).join('');
+const seg = (key, options, current, act = 'set') => `<div class="seg" role="group">${Object.entries(options).map(([k, v]) =>
+  `<button type="button" data-act="${act}" data-key="${key}" data-val="${k}" aria-pressed="${k === current}">${esc(v)}</button>`).join('')}</div>`;
 
 function viewSuggest() {
-  if (!auth.refreshToken && !state.shoes.length) return notConnected();
+  if (!state.shoes.length) return `<div class="card empty"><b>Welcome!</b><br>Start by adding your shoes.<br><br>
+    <button class="btn" data-act="addShoe">+ Add shoe</button><br><br>
+    <span class="small">Already have a backup? Restore it in Settings.</span></div>`;
   const st = state.settings, recs = recommend(st.surface, st.runType);
-  const unconfigured = activeShoes().filter(s => !s.surface);
-  let h = `<h2>What are you planning?</h2>
-    ${seg('surface', {tarmac: 'Tarmac', trail: 'Trail'}, st.surface)}
-    ${seg('runType', RUNS, st.runType)}`;
-  if (notice) h += `<div class="card notice row"><span class="grow">${esc(notice)}</span><button class="btn ghost" data-act="dismiss">OK</button></div>`;
-  if (unconfigured.length) h += `<button class="card row warn" style="width:100%;text-align:left" data-tab="shoes">
-      ⚠︎ ${unconfigured.length} shoe${unconfigured.length > 1 ? 's need' : ' needs'} a profile – tap to set up</button>`;
+  const unset = state.shoes.filter(s => !s.retired && !s.nonRunning && !s.surfaces.length);
+  let h = `<h2>What are you planning?</h2>${seg('surface', SURFACE_REQ, st.surface)}${seg('runType', RUNS, st.runType)}`;
+  if (unset.length) h += `<button class="card row warn" style="width:100%;text-align:left" data-act="editShoe" data-id="${esc(unset[0].id)}">
+      ⚠︎ ${unset.length} shoe${unset.length > 1 ? 's have' : ' has'} no surface yet – tap to set up</button>`;
   if (recs.length) {
     const r = recs[0];
-    h += `<div class="card pick"><div class="label">WEAR TODAY</div><div class="name">${esc(r.shoe.name)}</div>${chips(r.shoe)}
-      <ul class="reasons">${reasons(r, st.surface, st.runType).map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
-    if (recs.length > 1) {
-      h += `<h2>Alternatives</h2><div class="list">` + recs.slice(1).map(a =>
-        `<button class="item" data-act="shoe" data-id="${esc(a.shoe.id)}"><span class="grow"><b>${esc(a.shoe.name)}</b>
-         <span class="small">${esc(reasons(a, st.surface, st.runType).slice(1).join(' · '))}</span></span>
-         <span class="score">${a.score.toFixed(2)}</span></button>`).join('') + `</div>`;
-    }
+    h += `<div class="card pick"><div class="label">${tier(r.suit) ? 'WEAR TODAY' : 'BEST AVAILABLE – NO SHOE FITS THIS RUN WELL'}</div><div class="name">${esc(r.shoe.name)}</div>
+      <div class="chips">${surfaceChips(r.shoe)}${purposeChips(r.shoe)}</div>
+      <ul class="reasons">${reasons(r, st.surface, st.runType).map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+      <button class="btn full" data-act="logRun" data-shoe="${esc(r.shoe.id)}">Log this run with ${esc(r.shoe.name)}</button></div>`;
+    if (recs.length > 1) h += `<h2>Alternatives – tap to log a run with one</h2><div class="list">` + recs.slice(1).map(a =>
+      `<button class="item" data-act="logRun" data-shoe="${esc(a.shoe.id)}"><span class="grow"><b>${esc(a.shoe.name)}</b>
+       <span class="small">${esc(reasons(a, st.surface, st.runType).join(' · '))}</span></span>
+       <span class="score">${a.score.toFixed(2)}</span></button>`).join('') + `</div>`;
   } else {
-    h += `<div class="card empty">${state.shoes.length ? 'No suitable shoe for this run. Check your shoe profiles.' : 'No shoes yet – tap Sync.'}</div>`;
+    h += `<div class="card empty">No suitable shoe for this run. Check your shoes' surfaces and purposes.</div>`;
   }
-  h += rotationBars();
-  return h;
+  return h + rotationBars();
 }
 
 function rotationBars() {
-  const u = usage();
-  let h = '';
-  for (const surf of ['tarmac', 'trail']) {
-    const shoes = activeShoes().filter(s => s.surface === surf);
-    if (!shoes.length) continue;
-    const max = Math.max(1, ...shoes.map(s => u[s.id].n));
-    h += `<h2>${SURFACES[surf]} rotation · runs in the last ${state.settings.displayWindowDays} days</h2><div class="card">` +
-      shoes.sort((a, b) => u[b.id].n - u[a.id].n).map(s =>
-        `<div class="bar"><span>${esc(s.name)}</span><span><i class="${s.inRotation ? '' : 'off'}" style="width:${Math.max(2, u[s.id].n / max * 100)}%"></i></span><em>${u[s.id].n}</em></div>`
-      ).join('') + `</div>`;
-  }
-  if (h) h += `<p class="small" style="margin:6px 4px">Faded bars: shoes excluded from rotation balance.</p>`;
-  return h;
+  const u = usage(), shoes = state.shoes.filter(canRun).sort((a, b) => u[b.id].n - u[a.id].n);
+  if (!shoes.length) return '';
+  const max = Math.max(1, ...shoes.map(s => u[s.id].n));
+  return `<h2>Rotation · runs in the last ${state.settings.displayWindowDays} days</h2><div class="card">` + shoes.map(s => {
+    const k = kindOf(s);
+    return `<div class="bar"><span>${esc(s.name)}</span><span><i class="${k === 'trail' ? 'trail' : k === 'both' ? 'both' : ''} ${s.inRotation ? '' : 'off'}"
+      style="width:${Math.max(2, u[s.id].n / max * 100)}%"></i></span><em>${u[s.id].n}</em></div>`;
+  }).join('') + `<p class="small" style="margin:8px 0 0">Orange: tarmac · green: trail · both colours: tarmac & trail · faded: not in rotation.</p></div>`;
 }
 
 function viewShoes() {
-  if (!state.shoes.length) return auth.refreshToken ? `<div class="card empty">No shoes yet – tap Sync.</div>` : notConnected();
-  const u = usage(), act = activeShoes();
+  const u = usage();
   const groups = [
-    ['Needs a profile', act.filter(s => !s.surface)],
-    ['Tarmac', act.filter(s => s.surface === 'tarmac')],
-    ['Trail', act.filter(s => s.surface === 'trail')],
-    ['Non-running', act.filter(s => s.surface === 'nonRunning')],
-    ['Retired on Strava', state.shoes.filter(s => s.retired)],
+    ['Needs a surface', state.shoes.filter(s => !s.retired && !s.nonRunning && !s.surfaces.length)],
+    ['Running shoes', state.shoes.filter(s => canRun(s))],
+    ['Non-running shoes', state.shoes.filter(s => !s.retired && s.nonRunning)],
+    ['Retired', state.shoes.filter(s => s.retired)],
   ];
-  let h = '';
+  let h = `<button class="btn full" data-act="addShoe" style="margin-top:6px">+ Add shoe</button>`;
   for (const [title, shoes] of groups) {
     if (!shoes.length) continue;
-    h += `<h2${title === 'Needs a profile' ? ' class="warn"' : ''}>${title}</h2><div class="list">` + shoes.map(s => {
+    h += `<h2${title === 'Needs a surface' ? ' class="warn"' : ''}>${title}</h2><div class="list">` + shoes.map(s => {
       const x = u[s.id];
-      const tags = [s.primary ? '<span class="chip">Strava default</span>' : '',
-        s.retired ? '<span class="chip grey">Retired</span>' : '',
-        isRunningShoe(s) && !s.inRotation ? '<span class="chip grey">Not in rotation</span>' : ''].join('');
-      return `<button class="item" data-act="shoe" data-id="${esc(s.id)}"><span class="grow"><b>${esc(s.name)}</b>
-        ${isRunningShoe(s) || tags ? `<div class="chips">${isRunningShoe(s) ? chipItems(s) : ''}${tags}</div>` : ''}
-        <span class="small">${x.n} runs / ${state.settings.displayWindowDays} d · last ${daysAgo(x.last)} · total ${km(s.distance || 0, 0)}</span></span>
+      const tags = (!s.inRotation && canRun(s) ? '<span class="chip grey">Not in rotation</span>' : '');
+      return `<button class="item" data-act="editShoe" data-id="${esc(s.id)}"><span class="grow"><b>${esc(s.name)}</b>
+        <span class="chips">${surfaceChips(s)}${purposeChips(s)}${tags}</span>
+        <span class="small">${x.n} runs / ${state.settings.displayWindowDays} d · ${x.total} total · last ${daysAgo(x.last)}${x.km ? ' · ' + Math.round(x.km) + ' km' : ''}</span></span>
         <span class="small">›</span></button>`;
     }).join('') + `</div>`;
-    if (title === 'Retired on Strava') h += `<p class="small" style="margin:6px 4px">Taken from Strava on every sync. Retired shoes are never suggested and don't count for balance. Un-retire a shoe in Strava to bring it back.</p>`;
   }
+  if (!state.shoes.length) h += `<div class="card empty">No shoes yet.</div>`;
   return h;
 }
 
-function shoeSheet(id) {
-  const s = shoeById(id);
-  if (!s) return;
-  const x = usage()[s.id];
-  const runs = state.activities.filter(a => a.gearId === s.id).slice(0, 30);
-  let h = `<div class="row"><h3>${esc(s.name)}</h3><button class="btn ghost" data-act="close">Done</button></div>`;
-  if (s.retired) h += `<p class="small">This shoe is retired on Strava and won't be suggested.</p>`;
-  h += `<h2>Surface</h2><div class="card">` + [['', 'Not set'], ...Object.entries(SURFACES)].map(([k, v]) =>
-    `<label class="check"><input type="radio" name="surf" data-change="surface" data-id="${esc(s.id)}" value="${k}" ${(s.surface || '') === k ? 'checked' : ''}>${v}</label>`).join('') + `</div>`;
-  if (isRunningShoe(s)) {
-    h += `<h2>Good for</h2><div class="card">` + Object.entries(PURPOSES).map(([k, v]) =>
-      `<label class="check"><input type="checkbox" data-change="purpose" data-id="${esc(s.id)}" value="${k}" ${s.purposes.includes(k) ? 'checked' : ''}>${v}</label>`).join('') +
-      `</div><p class="small" style="margin:0 4px">Nothing selected counts as “All purpose”.</p>
-      <h2>Rotation</h2><div class="card"><label class="check"><input type="checkbox" data-change="rotation" data-id="${esc(s.id)}" ${s.inRotation ? 'checked' : ''}>Include in rotation balance</label>
-      <p class="small" style="margin:4px 0 0">Turn off for shoes you want to keep fresh (e.g. race shoes). They can still be suggested, but won't be pushed to be used as often as the others.</p></div>`;
-  }
-  h += `<h2>Usage</h2><div class="card">
-    <div class="kv"><span>Total on Strava</span><span>${km(s.distance || 0)}</span></div>
-    <div class="kv"><span>Runs, last ${state.settings.displayWindowDays} days</span><span>${x.n}</span></div>
-    <div class="kv"><span>Distance, last ${state.settings.displayWindowDays} days</span><span>${km(x.dist)}</span></div>
-    <div class="kv"><span>Weighted recent runs</span><span>${x.w.toFixed(2)}</span></div>
-    <div class="kv"><span>Last used</span><span>${daysAgo(x.last)}</span></div></div>`;
-  if (runs.length) h += `<h2>Activities with this shoe</h2><div class="card">` + runs.map(a =>
-    `<div class="kv"><span>${esc(fmtDate(a.date))} · ${esc(a.name)}</span><span>${km(a.distance)}</span></div>`).join('') + `</div>`;
-  $('#sheetBody').innerHTML = h;
-  $('#sheet').hidden = false;
-  $('#sheet').dataset.id = id;
-}
-
 function viewRuns() {
-  if (!state.activities.length) return auth.refreshToken ? `<div class="card empty">No activities yet – tap Sync.</div>` : notConnected();
-  const canWrite = (auth.scope || '').includes('activity:write');
-  const runsOnly = state.settings.runsOnly !== false;
-  const items = state.activities.filter(a => !runsOnly || RUN_TYPES.has(a.sport));
-  const opts = activeShoes();
-  let h = seg('runsOnly', {true: 'Runs', false: 'Runs, walks & hikes'}, String(runsOnly));
-  h += `<div class="list">` + items.map(a => {
-    const cur = shoeById(a.gearId);
-    const options = [...opts, ...(cur && cur.retired ? [cur] : [])];
-    const sel = canWrite
-      ? `<select data-change="gear" data-act-id="${a.id}" aria-label="Shoe">
-          <option value="">No shoe</option>${options.map(s => `<option value="${esc(s.id)}" ${s.id === a.gearId ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select>`
-      : `<span class="small ${cur ? '' : 'warn'}">${esc(cur ? cur.name : 'No shoe')}</span>`;
-    return `<div class="item act"><span class="grow"><b>${esc(a.name)}</b>
-      <span class="small">${esc(fmtDate(a.date))} · ${esc(a.sport)} · ${km(a.distance)} · ${pace(a)}${a.elev > 20 ? ' · ↑' + Math.round(a.elev) + ' m' : ''}</span></span>${sel}</div>`;
+  let h = `<button class="btn full" data-act="logRun" style="margin-top:6px">+ Log run</button>`;
+  if (!state.runs.length) return h + `<div class="card empty">No runs logged yet. After each run, log which shoe you wore – or tap “Log this run” on the Suggest tab.</div>`;
+  const runs = [...state.runs].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+  h += `<div class="list" style="margin-top:12px">` + runs.slice(0, 300).map(r => {
+    const s = shoeById(r.shoeId);
+    return `<button class="item" data-act="editRun" data-id="${esc(r.id)}"><span class="grow"><b>${esc(s ? s.name : 'Unknown shoe')}</b>
+      <span class="small">${esc(fmtDay(r.date))} · ${SURFACE_REQ[r.surface]} · ${RUNS[r.type]}${r.km ? ' · ' + r.km + ' km' : ''}</span></span>
+      <span class="small">›</span></button>`;
   }).join('') + `</div>`;
-  h += `<p class="small" style="margin:8px 4px">${canWrite ? 'Changing a shoe here saves it to Strava.' : 'Connect again with all boxes ticked to change shoes from here.'}</p>`;
+  if (runs.length > 300) h += `<p class="small">Showing the latest 300 of ${runs.length} runs.</p>`;
   return h;
 }
 
 function viewSettings() {
-  const st = state.settings, connected = !!auth.refreshToken;
-  let h = '';
-  if (pendingCode) {
-    h += `<div class="card notice"><b>Almost done</b><p class="small">This browser window doesn't hold the app's data (that happens when the login opens in Safari while the app runs from your home screen). Copy this text, switch back to the Shoe Rotation app, and paste it under “Paste login code”.</p>
-      <textarea id="pendingCode" readonly>${esc(pendingCode)}</textarea>
-      <button class="btn full" data-act="copyPending" style="margin-top:8px">Copy</button></div>`;
-  }
-  h += `<h2>Strava account</h2><div class="card">`;
-  if (connected) {
-    h += `<div class="kv"><span>Connected as</span><span>${esc(auth.athlete || 'Strava athlete')}</span></div>
-      <div class="kv"><span>Can change activity shoes</span><span>${(auth.scope || '').includes('activity:write') ? 'Yes' : 'No'}</span></div>
-      <div class="kv"><span>Last sync</span><span>${state.lastSync ? new Date(state.lastSync).toLocaleString() : '–'}</span></div>
-      <div class="kv"><span>Permissions granted</span><span style="font-size:12px;font-weight:500">${esc(auth.scope || '–')}</span></div>
-      ${lastError ? `<p class="small warn" style="margin:8px 0 0">Last error: ${esc(lastError)}</p>
-        <button class="btn ghost full" data-act="copyError" style="margin-top:6px">Copy error details</button>` : ''}
-      <div class="row" style="margin-top:10px;gap:8px"><button class="btn grow" data-act="sync" ${syncing ? 'disabled' : ''}>${syncing ? 'Syncing…' : 'Sync now'}</button>
-      <button class="btn ghost" data-act="logout">Disconnect</button></div>`;
-  } else {
-    h += `<ol class="small" style="margin-top:0">
-      <li>Open <a href="https://www.strava.com/settings/api">strava.com/settings/api</a> and create an app (Website: this page's address).</li>
-      <li>Set <b>Authorization Callback Domain</b> to <code>${esc(location.hostname || 'your-site')}</code>.</li>
-      <li>Enter the Client ID and Client Secret below, then tap Connect.</li></ol>
-      <label class="f" for="cid">Client ID</label><input type="text" id="cid" inputmode="numeric" autocomplete="off" value="${esc(auth.clientId || '')}">
-      <label class="f" for="csec">Client Secret</label><input type="password" id="csec" autocomplete="off" placeholder="${auth.clientSecret ? 'saved – leave empty to keep' : ''}">
-      <button class="btn full" data-act="connect" style="margin-top:12px">Save &amp; connect with Strava</button>
-      <label class="f" for="paste">Paste login code (only if the login finished in another browser window)</label>
-      <textarea id="paste" placeholder="code=…&amp;scope=…"></textarea>
-      <button class="btn ghost full" data-act="pasteCode" style="margin-top:8px">Use pasted code</button>`;
-  }
-  h += `</div>`;
-
+  const st = state.settings;
   const slider = (key, label, min, max, step, fmt) => `<label class="f" for="s_${key}">${label}: <b id="v_${key}">${fmt(st[key])}</b></label>
     <input type="range" id="s_${key}" data-change="setting" data-key="${key}" min="${min}" max="${max}" step="${step}" value="${st[key]}">`;
-  h += `<h2>Recommendation</h2><div class="card">
+  const daysSinceBackup = state.lastBackup ? Math.floor((Date.now() - state.lastBackup) / DAY) : null;
+  return `<h2>Backup</h2><div class="card">
+    <p class="small" style="margin-top:0">Your shoes and runs are stored only on this iPhone, in this app. Save a backup now and then (e.g. to iCloud Drive via the Files app).
+    ${daysSinceBackup === null ? '<span class="warn">No backup yet.</span>' : `Last backup: ${daysSinceBackup === 0 ? 'today' : daysSinceBackup + ' days ago'}.`}</p>
+    <button class="btn full" data-act="downloadBackup">Save backup file</button>
+    <button class="btn ghost full" data-act="copyBackup" style="margin-top:8px">Copy backup as text</button>
+    <label class="f" for="restoreFile">Restore from a backup file</label>
+    <input type="file" id="restoreFile" accept=".json,application/json,text/plain" data-change="restoreFile">
+    <label class="f" for="importBox">…or paste backup text</label>
+    <textarea id="importBox" placeholder='{"shoeRotationBackup":2, …}'></textarea>
+    <button class="btn ghost full" data-act="importText" style="margin-top:8px">Restore from pasted text</button>
+    <p class="small">Restoring replaces all shoes and runs in the app.</p></div>
+
+    <h2>Recommendation</h2><div class="card">
     ${slider('balanceWeight', 'Rotation strictness', 0, 1.5, 0.05, v => (+v).toFixed(2))}
     ${slider('restWeight', 'Rest-day bonus', 0, 1, 0.05, v => (+v).toFixed(2))}
     ${slider('halfLifeDays', 'Memory half-life', 3, 60, 1, v => v + ' days')}
     ${slider('displayWindowDays', '“Recent” window for counts', 7, 120, 1, v => v + ' days')}
-    ${slider('syncWindowDays', 'History downloaded from Strava', 30, 365, 5, v => v + ' days')}
-    <p class="small">Score = suitability + strictness × balance + rest bonus × rest.<br>
-    <b>Suitability</b> (0–1): how well the shoe's purposes and surface fit the run.<br>
-    <b>Balance</b>: how far the shoe is below (+) or above (−) the average number of recent runs of your rotation shoes on that surface. Each past run counts 0.5^(age / half-life) – it's about the number of runs, not kilometres.<br>
-    <b>Rest</b> (0–1): days since last use, full after 4 days.</p></div>`;
+    <p class="small">Shoes are first grouped by how well they fit the run: ideal (suitability ≥ 0.85), good (≥ 0.5), poor. Within a group:<br>
+    Score = suitability + strictness × balance + rest bonus × rest.<br>
+    <b>Suitability</b> (0–1) = purpose fit × surface fit. A mixed run prefers tarmac & trail shoes (1.0) and trail shoes (0.9) over tarmac shoes (0.4).<br>
+    <b>Balance</b>: how far the shoe is below (+) or above (−) the average number of recent runs of your rotation shoes for that terrain. Each run counts 0.5^(age / half-life) – it's about the number of runs, not kilometres.<br>
+    <b>Rest</b> (0–1): days since last use, full after 4 days.</p></div>
 
-  h += `<h2>Back up shoe profiles</h2><div class="card">
-    <p class="small" style="margin-top:0">Profiles live only in this browser. Copy the backup and keep it in Notes; paste it back if you ever reinstall.</p>
-    <div class="row" style="gap:8px"><button class="btn ghost grow" data-act="export">Copy backup</button></div>
-    <textarea id="importBox" placeholder="Paste a backup here" style="margin-top:10px"></textarea>
-    <button class="btn ghost full" data-act="import" style="margin-top:8px">Restore from pasted backup</button>
-    <button class="btn danger" data-act="reset" style="margin-top:6px">Delete all data in this browser</button></div>
+    <h2>Danger zone</h2><div class="card"><button class="btn danger" data-act="reset">Delete all shoes and runs</button></div>
     <p class="small" style="margin:10px 4px">Tip: in Safari tap Share → “Add to Home Screen”. The app then opens full-screen and iOS keeps its data.</p>`;
-  return h;
+}
+
+// ---------- sheets ----------
+function openSheet(html) { $('#sheetBody').innerHTML = html; $('#sheet').hidden = false; }
+function closeSheet() { $('#sheet').hidden = true; $('#sheetBody').innerHTML = ''; }
+
+function shoeSheet(id) {
+  const isNew = !id, s = isNew ? normalizeShoe({id: uid(), name: ''}) : shoeById(id);
+  if (!s) return;
+  const x = usage()[s.id] || {n: 0, total: 0, km: 0, last: null};
+  const box = (name, val, label, checked) =>
+    `<label class="check"><input type="checkbox" name="${name}" value="${val}" ${checked ? 'checked' : ''}>${label}</label>`;
+  let h = `<form id="shoeForm" data-id="${esc(s.id)}" data-new="${isNew}">
+    <div class="row"><h3>${isNew ? 'Add shoe' : 'Edit shoe'}</h3><button type="button" class="btn ghost" data-act="close">Cancel</button></div>
+    <label class="f" for="shoeName">Name</label>
+    <input type="text" id="shoeName" name="name" value="${esc(s.name)}" placeholder="e.g. Hoka Speedgoat 6" autocomplete="off" required>
+    <h2>Type</h2><div class="card">${box('nonRunning', '1', 'Non-running shoe (never suggested)', s.nonRunning)}</div>
+    <div id="runningFields" ${s.nonRunning ? 'hidden' : ''}>
+    <h2>Surface – choose one or both</h2><div class="card">
+      ${box('surfaces', 'tarmac', 'Tarmac', s.surfaces.includes('tarmac'))}
+      ${box('surfaces', 'trail', 'Trail', s.surfaces.includes('trail'))}</div>
+    <h2>Good for</h2><div class="card">${Object.entries(PURPOSES).map(([k, v]) => box('purposes', k, v, s.purposes.includes(k))).join('')}</div>
+    <p class="small" style="margin:0 4px">Nothing selected counts as “All purpose”.</p>
+    <h2>Rotation</h2><div class="card">${box('inRotation', '1', 'Include in rotation balance', s.inRotation)}
+      <p class="small" style="margin:4px 0 0">Turn off for shoes you want to keep fresh (e.g. race shoes). They can still be suggested, but won't be pushed to be used as often as the others.</p></div>
+    </div>
+    <h2>Retired</h2><div class="card">${box('retired', '1', 'Retired – keep history, never suggest', s.retired)}</div>
+    <label class="f" for="startKm">Kilometres before you started logging (optional)</label>
+    <input type="number" id="startKm" name="startKm" inputmode="decimal" min="0" step="1" value="${s.startKm || ''}" placeholder="0">
+    <button type="submit" class="btn full" style="margin-top:16px">${isNew ? 'Add shoe' : 'Save'}</button>`;
+  if (!isNew) h += `<h2>Usage</h2><div class="card">
+      <div class="kv"><span>Runs, last ${state.settings.displayWindowDays} days</span><span>${x.n}</span></div>
+      <div class="kv"><span>Runs logged in total</span><span>${x.total}</span></div>
+      <div class="kv"><span>Kilometres (incl. starting km)</span><span>${Math.round(x.km)}</span></div>
+      <div class="kv"><span>Last used</span><span>${daysAgo(x.last)}</span></div></div>
+      <button type="button" class="btn danger full" data-act="deleteShoe" data-id="${esc(s.id)}">Delete shoe</button>
+      <p class="small" style="text-align:center;margin:0">To keep its history, mark it as retired instead.</p>`;
+  openSheet(h + `</form>`);
+  if (isNew) setTimeout(() => $('#shoeName')?.focus(), 50);
+}
+
+function runSheet(id, preset = {}) {
+  const isNew = !id;
+  const r = isNew ? normalizeRun({id: uid(), date: today(), surface: state.settings.surface, type: state.settings.runType, ...preset}) : state.runs.find(x => x.id === id);
+  if (!r) return;
+  const usable = state.shoes.filter(s => !s.retired || s.id === r.shoeId);
+  if (!usable.length) { toast('Add a shoe first.', true); tab = 'shoes'; render(); return; }
+  if (!r.shoeId) r.shoeId = (recommend(r.surface, r.type)[0]?.shoe.id) || usable[0].id;
+  const radios = (name, opts, cur) => `<div class="seg" role="radiogroup">${Object.entries(opts).map(([k, v]) =>
+    `<button type="button" data-act="radio" data-name="${name}" data-val="${k}" aria-pressed="${k === cur}">${v}</button>`).join('')}</div>
+    <input type="hidden" name="${name}" value="${cur}">`;
+  let h = `<form id="runForm" data-id="${esc(r.id)}" data-new="${isNew}">
+    <div class="row"><h3>${isNew ? 'Log run' : 'Edit run'}</h3><button type="button" class="btn ghost" data-act="close">Cancel</button></div>
+    <label class="f" for="runShoe">Shoe</label>
+    <select id="runShoe" name="shoeId">${usable.map(s => `<option value="${esc(s.id)}" ${s.id === r.shoeId ? 'selected' : ''}>${esc(s.name)}${s.retired ? ' (retired)' : ''}${s.nonRunning ? ' (non-running)' : ''}</option>`).join('')}</select>
+    <label class="f" for="runDate">Date</label>
+    <input type="date" id="runDate" name="date" value="${r.date}" max="${today()}" required>
+    <label class="f">Surface</label>${radios('surface', SURFACE_REQ, r.surface)}
+    <label class="f">Run type</label>${radios('type', RUNS, r.type)}
+    <label class="f" for="runKm">Distance in km (optional)</label>
+    <input type="number" id="runKm" name="km" inputmode="decimal" min="0" step="0.1" value="${r.km ?? ''}" placeholder="optional">
+    <button type="submit" class="btn full" style="margin-top:16px">${isNew ? 'Log run' : 'Save'}</button>`;
+  if (!isNew) h += `<button type="button" class="btn danger full" data-act="deleteRun" data-id="${esc(r.id)}" style="margin-top:8px">Delete run</button>`;
+  openSheet(h + `</form>`);
 }
 
 function render() {
   const views = {suggest: viewSuggest, shoes: viewShoes, runs: viewRuns, settings: viewSettings};
   $('#view').innerHTML = views[tab]();
   document.querySelectorAll('nav.tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.tab === tab ? 'page' : 'false'));
-  const sb = $('#syncBtn');
-  sb.disabled = syncing || !auth.refreshToken;
-  sb.textContent = syncing ? 'Syncing…' : 'Sync';
-  $('#sub').textContent = !auth.refreshToken ? 'Not connected' :
-    state.lastSync ? 'Synced ' + daysAgo(state.lastSync) + ' ' + new Date(state.lastSync).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}) : 'Connected';
-  if (!$('#sheet').hidden) shoeSheet($('#sheet').dataset.id);
+  const active = state.shoes.filter(canRun).length, last = state.runs.reduce((m, r) => r.date > m ? r.date : m, '');
+  $('#sub').textContent = `${active} running shoe${active === 1 ? '' : 's'}${last ? ' · last run ' + daysAgo(last) : ''}`;
 }
 
-// ---------- events ----------
-function profilesBackup() {
-  const p = {};
-  for (const s of state.shoes) if (s.surface || s.purposes.length || !s.inRotation)
-    p[s.id] = {name: s.name, surface: s.surface, purposes: s.purposes, inRotation: s.inRotation};
-  return JSON.stringify({shoeRotationProfiles: 1, profiles: p, settings: state.settings});
+// ================= backup =================
+function backupText() { return JSON.stringify({shoeRotationBackup: 2, saved: new Date().toISOString(), shoes: state.shoes, runs: state.runs, settings: state.settings}, null, 1); }
+function restore(text) {
+  let d;
+  try { d = JSON.parse(text); } catch { toast('That is not a valid backup.', true); return; }
+  if (!d || !Array.isArray(d.shoes)) {
+    // Backup from the Strava version: {profiles: {id: {...}}}
+    if (d && d.profiles) d = {shoes: Object.entries(d.profiles).map(([id, p]) => ({id, ...p})), runs: [], settings: d.settings};
+    else { toast('That is not a valid backup.', true); return; }
+  }
+  state.shoes = d.shoes.map(normalizeShoe);
+  state.runs = (d.runs || []).map(normalizeRun);
+  state.settings = {...DEFAULT_SETTINGS, ...(d.settings || {})};
+  save(); render(); toast(`Restored ${state.shoes.length} shoes and ${state.runs.length} runs`);
 }
-async function copy(text) {
-  try { await navigator.clipboard.writeText(text); toast('Copied'); }
-  catch { toast('Copy failed – select the text and copy manually.', true); }
-}
+function markBackedUp() { state.lastBackup = Date.now(); save(); }
 
+// ================= events =================
 document.addEventListener('click', async e => {
   const tabBtn = e.target.closest('[data-tab]');
-  if (tabBtn) { tab = tabBtn.dataset.tab; $('#sheet').hidden = true; render(); scrollTo(0, 0); return; }
-  if (e.target === $('#sheet')) { $('#sheet').hidden = true; return; }
+  if (tabBtn) { tab = tabBtn.dataset.tab; closeSheet(); render(); try { scrollTo(0, 0); } catch {} return; }
+  if (e.target === $('#sheet')) { closeSheet(); return; }
   const b = e.target.closest('[data-act]');
   if (!b) return;
   const act = b.dataset.act;
-  if (act === 'sync') sync();
-  else if (act === 'set') {
-    const k = b.dataset.key, v = b.dataset.val;
-    state.settings[k] = k === 'runsOnly' ? v === 'true' : v; save(); render();
+  if (act === 'set') { state.settings[b.dataset.key] = b.dataset.val; save(); render(); }
+  else if (act === 'radio') {
+    const form = b.closest('form');
+    form.querySelector(`input[name="${b.dataset.name}"]`).value = b.dataset.val;
+    b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
   }
-  else if (act === 'dismiss') { notice = null; render(); }
-  else if (act === 'shoe') shoeSheet(b.dataset.id);
-  else if (act === 'close') { $('#sheet').hidden = true; render(); }
-  else if (act === 'connect') {
-    const id = $('#cid').value.trim(), sec = $('#csec').value.trim();
-    if (!id || (!sec && !auth.clientSecret)) { toast('Enter Client ID and Client Secret first.', true); return; }
-    auth.clientId = id; if (sec) auth.clientSecret = sec; saveAuth();
-    location.href = authorizeURL();
+  else if (act === 'addShoe') shoeSheet(null);
+  else if (act === 'editShoe') shoeSheet(b.dataset.id);
+  else if (act === 'logRun') runSheet(null, b.dataset.shoe ? {shoeId: b.dataset.shoe} : {});
+  else if (act === 'editRun') runSheet(b.dataset.id);
+  else if (act === 'close') closeSheet();
+  else if (act === 'deleteShoe') {
+    const s = shoeById(b.dataset.id), n = state.runs.filter(r => r.shoeId === s.id).length;
+    if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = n ? `Tap again: delete shoe and its ${n} logged run${n > 1 ? 's' : ''}` : 'Tap again to delete'; return; }
+    state.shoes = state.shoes.filter(x => x.id !== s.id);
+    state.runs = state.runs.filter(r => r.shoeId !== s.id);
+    save(); closeSheet(); render(); toast('Shoe deleted');
   }
-  else if (act === 'pasteCode') {
-    const txt = $('#paste').value, code = (txt.match(/code=([^&\s]+)/) || [])[1] || txt.trim();
-    const scope = decodeURIComponent((txt.match(/scope=([^&\s]+)/) || [])[1] || '');
-    const id = $('#cid').value.trim(), sec = $('#csec').value.trim();
-    if (id) auth.clientId = id; if (sec) auth.clientSecret = sec; saveAuth();
-    if (!code || !auth.clientId || !auth.clientSecret) { toast('Enter Client ID, Secret and the pasted code.', true); return; }
-    try { await exchangeCode(code, scope); pendingCode = null; toast('Connected to Strava'); render(); await sync(); }
-    catch (err) { toast(err.message, true); }
+  else if (act === 'deleteRun') {
+    if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = 'Tap again to delete'; return; }
+    state.runs = state.runs.filter(r => r.id !== b.dataset.id);
+    save(); closeSheet(); render(); toast('Run deleted');
   }
-  else if (act === 'copyPending') copy(pendingCode);
-  else if (act === 'copyError') copy(lastError + ' | scope: ' + (auth.scope || '') + ' | expires: ' + new Date((auth.expiresAt || 0) * 1000).toISOString());
-  else if (act === 'logout') {
-    if (auth.accessToken) fetch('https://www.strava.com/oauth/deauthorize', {method: 'POST',
-      body: new URLSearchParams({access_token: auth.accessToken})}).catch(() => {});
-    auth = {clientId: auth.clientId, clientSecret: auth.clientSecret}; saveAuth(); render();
+  else if (act === 'downloadBackup') {
+    const blob = new Blob([backupText()], {type: 'application/json'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `shoe-rotation-backup-${today()}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    markBackedUp(); render();
   }
-  else if (act === 'export') copy(profilesBackup());
-  else if (act === 'import') {
-    try {
-      const d = JSON.parse($('#importBox').value);
-      if (!d.profiles) throw 0;
-      let n = 0;
-      for (const [id, p] of Object.entries(d.profiles)) {
-        let s = shoeById(id);
-        if (!s) { s = {id, name: p.name || id, distance: 0, primary: false, retired: false}; state.shoes.push(s); }
-        Object.assign(s, {surface: p.surface ?? null, purposes: p.purposes || [], inRotation: p.inRotation !== false}); n++;
-      }
-      if (d.settings) state.settings = {...state.settings, ...d.settings};
-      save(); render(); toast(`Restored ${n} shoe profiles`);
-    } catch { toast('That is not a valid backup.', true); }
+  else if (act === 'copyBackup') {
+    try { await navigator.clipboard.writeText(backupText()); markBackedUp(); render(); toast('Backup copied – paste it into Notes'); }
+    catch { toast('Copy failed – use “Save backup file” instead.', true); }
+  }
+  else if (act === 'importText') {
+    const t = $('#importBox').value.trim();
+    if (!t) { toast('Paste a backup first.', true); return; }
+    if (!b.dataset.armed && state.shoes.length) { b.dataset.armed = 1; b.textContent = 'Tap again – this replaces all current data'; return; }
+    restore(t);
   }
   else if (act === 'reset') {
-    if (b.dataset.armed) { state = {shoes: [], activities: [], lastSync: null, settings: {...DEFAULT_SETTINGS}}; auth = {}; save(); saveAuth(); render(); toast('Deleted'); }
-    else { b.dataset.armed = '1'; b.textContent = 'Tap again to delete profiles, settings and Strava login'; }
+    if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = 'Tap again to delete all shoes and runs'; return; }
+    state.shoes = []; state.runs = []; save(); render(); toast('All data deleted');
+  }
+});
+
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  const f = e.target, fd = new FormData(f);
+  if (f.id === 'shoeForm') {
+    const name = String(fd.get('name') || '').trim();
+    if (!name) { toast('Give the shoe a name.', true); return; }
+    const shoe = normalizeShoe({id: f.dataset.id, name, nonRunning: fd.has('nonRunning'),
+      surfaces: fd.getAll('surfaces'), purposes: fd.getAll('purposes'), inRotation: fd.has('inRotation'),
+      retired: fd.has('retired'), startKm: fd.get('startKm')});
+    if (!shoe.nonRunning && !shoe.surfaces.length) { toast('Choose tarmac, trail or both – or mark it as non-running.', true); return; }
+    const i = state.shoes.findIndex(s => s.id === shoe.id);
+    if (i >= 0) state.shoes[i] = shoe; else state.shoes.push(shoe);
+    state.shoes.sort((a, b) => a.name.localeCompare(b.name));
+    save(); closeSheet(); render(); toast(i >= 0 ? 'Saved' : 'Shoe added');
+  } else if (f.id === 'runForm') {
+    const run = normalizeRun({id: f.dataset.id, date: fd.get('date'), shoeId: fd.get('shoeId'),
+      surface: fd.get('surface'), type: fd.get('type'), km: fd.get('km')});
+    if (run.date > today()) { toast('The date is in the future.', true); return; }
+    const i = state.runs.findIndex(r => r.id === run.id);
+    if (i >= 0) state.runs[i] = run; else state.runs.push(run);
+    save(); closeSheet(); render();
+    toast(i >= 0 ? 'Saved' : `Logged: ${shoeById(run.shoeId)?.name || 'run'}`);
   }
 });
 
 document.addEventListener('change', e => {
-  const el = e.target, kind = el.dataset.change;
-  if (!kind) return;
-  if (kind === 'gear') { setGear(+el.dataset.actId, el.value || null); return; }
-  if (kind === 'setting') { state.settings[el.dataset.key] = +el.value; save(); render(); return; }
-  const s = shoeById(el.dataset.id);
-  if (!s) return;
-  if (kind === 'surface') s.surface = el.value || null;
-  else if (kind === 'purpose') s.purposes = el.checked ? [...new Set([...s.purposes, el.value])] : s.purposes.filter(p => p !== el.value);
-  else if (kind === 'rotation') s.inRotation = el.checked;
-  save(); render();
+  const el = e.target;
+  if (el.name === 'nonRunning' && el.closest('#shoeForm')) { $('#runningFields').hidden = el.checked; return; }
+  const kind = el.dataset.change;
+  if (kind === 'setting') { state.settings[el.dataset.key] = +el.value; save(); render(); }
+  else if (kind === 'restoreFile' && el.files[0]) {
+    const reader = new FileReader();
+    reader.onload = () => restore(String(reader.result));
+    reader.readAsText(el.files[0]);
+  }
 });
 document.addEventListener('input', e => {
   const el = e.target;
@@ -654,18 +554,10 @@ document.addEventListener('input', e => {
   const k = el.dataset.key, v = $('#v_' + k);
   if (v) v.textContent = k.endsWith('Days') ? el.value + ' days' : (+el.value).toFixed(2);
 });
+// Re-render when the app comes back (dates like "yesterday" move on).
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && $('#sheet').hidden) render(); });
 
-// Auto-sync when the app is opened and the last sync is older than 30 minutes.
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && auth.refreshToken && (!state.lastSync || Date.now() - state.lastSync > 1800000)) sync();
-});
-
-(async () => {
-  render();
-  await handleRedirect();
-  render();
-  if (auth.refreshToken && (!state.lastSync || Date.now() - state.lastSync > 1800000)) sync();
-})();
+render();
 }
 </script>
 </body>
