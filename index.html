@@ -139,7 +139,7 @@ let auth = load('sr.auth', null) || {};
 const save = () => store('sr.state', state);
 const saveAuth = () => store('sr.auth', auth);
 
-let tab = 'suggest', syncing = false, notice = null, pendingCode = null;
+let tab = 'suggest', syncing = false, notice = null, pendingCode = null, lastError = null;
 try { if (navigator.storage?.persist) navigator.storage.persist(); } catch {}
 
 // ---------- formatting ----------
@@ -161,7 +161,7 @@ let toastTimer;
 function toast(msg, err = false) {
   const t = $('#toast');
   t.textContent = msg; t.className = err ? 'err' : ''; t.style.display = 'block';
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.style.display = 'none', err ? 6000 : 2500);
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.style.display = 'none', err ? 10000 : 2500);
 }
 
 // ---------- recommender ----------
@@ -263,7 +263,20 @@ async function api(path, {method = 'GET', body, allow404 = false} = {}) {
   if (r.status === 429) throw new Error('Strava rate limit reached – try again in 15 minutes.');
   if (r.status === 401) throw new Error('Strava access expired or revoked – connect again in Settings.');
   if (r.status === 404 && allow404) return null;
-  if (!r.ok) throw new Error(`Strava returned HTTP ${r.status}.`);
+  if (!r.ok) {
+    // Show Strava's own explanation, e.g. {"message":"Authorization Error","errors":[{"resource":"AccessToken","field":"activity:read_permission","code":"missing"}]}
+    let detail = '';
+    try {
+      const txt = await r.text();
+      try {
+        const j = JSON.parse(txt);
+        detail = [j.message, ...(j.errors || []).map(e => [e.resource, e.field, e.code].filter(Boolean).join(' '))].filter(Boolean).join(' – ');
+      } catch { detail = txt.slice(0, 200); }
+    } catch {}
+    if (r.status === 403 && /Application.*Status.*Inactive/i.test(detail))
+      throw new Error('Strava has set your API app to “Inactive” (HTTP 403). Since June 2026 Strava only lets the API work for developers with an active Strava subscription – check the status at strava.com/settings/api.');
+    throw new Error(`Strava refused ${method} ${path.split('?')[0]} (HTTP ${r.status})${detail ? ': ' + detail : ''}`);
+  }
   return r.json();
 }
 
@@ -321,7 +334,9 @@ async function sync() {
     if (back.length) n.push('Back in use on Strava: ' + back.join(', '));
     notice = n.length ? n.join(' · ') : notice;
     toast('Synced ' + activities.length + ' activities');
+    lastError = null;
   } catch (e) {
+    lastError = new Date().toLocaleTimeString() + ' – ' + e.message;
     toast(e.message, true);
   } finally {
     syncing = false; render();
@@ -497,6 +512,9 @@ function viewSettings() {
     h += `<div class="kv"><span>Connected as</span><span>${esc(auth.athlete || 'Strava athlete')}</span></div>
       <div class="kv"><span>Can change activity shoes</span><span>${(auth.scope || '').includes('activity:write') ? 'Yes' : 'No'}</span></div>
       <div class="kv"><span>Last sync</span><span>${state.lastSync ? new Date(state.lastSync).toLocaleString() : '–'}</span></div>
+      <div class="kv"><span>Permissions granted</span><span style="font-size:12px;font-weight:500">${esc(auth.scope || '–')}</span></div>
+      ${lastError ? `<p class="small warn" style="margin:8px 0 0">Last error: ${esc(lastError)}</p>
+        <button class="btn ghost full" data-act="copyError" style="margin-top:6px">Copy error details</button>` : ''}
       <div class="row" style="margin-top:10px;gap:8px"><button class="btn grow" data-act="sync" ${syncing ? 'disabled' : ''}>${syncing ? 'Syncing…' : 'Sync now'}</button>
       <button class="btn ghost" data-act="logout">Disconnect</button></div>`;
   } else {
@@ -591,6 +609,7 @@ document.addEventListener('click', async e => {
     catch (err) { toast(err.message, true); }
   }
   else if (act === 'copyPending') copy(pendingCode);
+  else if (act === 'copyError') copy(lastError + ' | scope: ' + (auth.scope || '') + ' | expires: ' + new Date((auth.expiresAt || 0) * 1000).toISOString());
   else if (act === 'logout') {
     if (auth.accessToken) fetch('https://www.strava.com/oauth/deauthorize', {method: 'POST',
       body: new URLSearchParams({access_token: auth.accessToken})}).catch(() => {});
